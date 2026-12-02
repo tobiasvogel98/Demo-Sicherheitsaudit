@@ -49,6 +49,11 @@ Pilotdaten nach dem Update scheinbar weg.
 * **Gefahrenermittlung vor Baubeginn** (ASA-Element 5): Baustellen → Baustelle öffnen. 18
   Gefahrenbereiche, einmal pro Baustelle durch den Bauführer; erscheint als fällig, solange sie
   fehlt, und zählt zur Bereitschaft für den Polier. Massnahmen landen in den Massnahmen.
+* **Speicher (02.12.)**: Daten liegen in der Gerätedatenbank (IndexedDB, Datenbank `sademo_db`)
+  statt im Browserspeicher (~5 MB). Beim ersten Start werden die alten Daten übernommen; die alte
+  Kopie bleibt liegen, bis sie unter «Daten / Geräte» → Speicher freigegeben wird. Ohne IndexedDB
+  läuft die App wie bisher mit localStorage. Täglich eine automatische Sicherung im Gerät (7 Tage),
+  zurückholbar. Hinweis, wenn die App im Safari-Tab statt als App läuft (Safari löscht nach 7 Tagen).
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».
