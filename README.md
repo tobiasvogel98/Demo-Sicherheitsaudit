@@ -76,6 +76,14 @@ Pilotdaten nach dem Update scheinbar weg.
   Bericht und PDF. Schnellwechsler und Gegendrucktest (Suva 88834) in der Geräteprüfung Bagger; der
   Gegendrucktest ist in jeder Abfahrtskontrolle eines Baggers dabei. Prüfpunkte-Stand 2026.12b.
   Katalog: `MODULE` und Liste `P` im Block «Zusatzmodule je Tätigkeit» in index.html.
+* **Schritt 5 (02.12., v18)**: Notfallblatt mit Störungsnummern der Werke (Gas, Strom, Wasser,
+  Abwasser, Telekom), Feld «Ohne Handyempfang» und neuer letzter PDF-Seite «Vorgehen im Ereignis»
+  (Gasleitung, Stromkabel/Freileitung, Grabeneinsturz; Texte zur Prüfung durch den SiBe).
+  QR-Etiketten je Maschine (Maschinen → «QR-Etiketten (PDF)»), Scanner in der App («QR scannen»,
+  auch im Formular der Geräteprüfung) öffnet die Geräteprüfung dieser Maschine. Scanner: jsQR
+  (Apache-2.0) als `jsqr.js`, erst beim Scannen geladen, im Offline-Speicher. Firmenlogo unter
+  Daten / Geräte, oben rechts auf jedem PDF, reist mit dem Paket. Dateinamen beginnen mit dem Datum
+  (Bericht: Datum der Kontrolle); einmaliger Hinweis «In Dateien sichern» vor dem ersten Teilen.
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».

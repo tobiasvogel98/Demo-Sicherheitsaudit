@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v17</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v18</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5566,6 +5566,7 @@ const PDFDoc=(function(){
     function txtRaw(s,x,yy,size,bold){c.ops.push('BT '+F(bold)+' '+size+' Tf '+x.toFixed(2)+' '+yy.toFixed(2)+' Td ('+pdfStr(s)+') Tj ET');}
     function neueSeite(){c={ops:[],nr:pages.length+1};pages.push(c);y=PH-M.t;
       if(opt.kopf){setFill(.45);txtRaw(opt.kopf,M.l,PH-27,7.5,false);setFill(0);}
+      const lg=(opt.logo!==false&&typeof pdfLogo==='function')?pdfLogo():null;if(lg){const bo=bildObjekt(lg.url);if(bo){const lh=18,lw=Math.min(110,lh*lg.w/lg.h),lh2=lw*lg.h/lg.w;c.ops.push('q '+lw.toFixed(2)+' 0 0 '+lh2.toFixed(2)+' '+(PW-M.r-lw).toFixed(2)+' '+(PH-14-lh2).toFixed(2)+' cm /'+bo.name+' Do Q');}}
       return c;}
     function platz(h){if(y-h<M.b){neueSeite();return true;}return false;}
     function umbruch(s,size,bold,w){
@@ -5720,7 +5721,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v17';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v18';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -6199,7 +6200,7 @@ function sollbildFuer(p){const th=themaFuer(p);const b=th.bild;if(b&&typeof b===
 /* ===== Notfallblatt mit Kroki (eine Erfassung, ein Dokument) ===== */
 const NOTRUF=[['Ambulanz','144'],['Polizei','117'],['Feuerwehr / Öl','118'],['Toxi-Center (Vergiftungen)','145'],['Rettungsflugwacht (Rega)','1414']];
 const NF_MEDIEN='Information an Drittprivatpersonen oder Medien erfolgen ausschliesslich durch ein Mitglied der Geschäftsleitung!';
-function nfDaten(b){const n=Object.assign({strasse:'',plz:'',such:'',koord:'',sammel:'',zufahrt:'',arztName:'',arztAdr:'',arztTel:'',spitalName:'',spitalAdr:'',spitalTel:'',nothelfer:'',einbruch:'Kantonspolizei (Notruf 117)',medien:NF_MEDIEN,kroki1:'',kroki1w:0,kroki1h:0,kroki2:'',kroki2w:0,kroki2h:0},b.notfall||{});return n;}
+function nfDaten(b){const n=Object.assign({strasse:'',plz:'',such:'',koord:'',sammel:'',zufahrt:'',arztName:'',arztAdr:'',arztTel:'',spitalName:'',spitalAdr:'',spitalTel:'',nothelfer:'',werkGas:'',werkStrom:'',werkWasser:'',werkKanal:'',werkTelecom:'',empfang:'',einbruch:'Kantonspolizei (Notruf 117)',medien:NF_MEDIEN,kroki1:'',kroki1w:0,kroki1h:0,kroki2:'',kroki2w:0,kroki2h:0},b.notfall||{});return n;}
 function nfNothelfer(b){const n=nfDaten(b);if(n.nothelfer)return n.nothelfer;
   return DB.personen.filter(p=>p.baustelle===b.id&&(p.ausweise||[]).some(a=>a.startsWith('Erste Hilfe'))).map(p=>p.name).join(', ');}
 /* Koordinaten: LV95, LV03 oder WGS84 erkennen; Umrechnung nach swisstopo-Näherungsformeln (Genauigkeit ~1 m) */
@@ -6235,13 +6236,15 @@ function formNotfall(id){const b=DB.baustellen.find(x=>x.id===id);if(!b)return '
    ${f('sammel','Sammelplatz','z. B. Installationsplatz beim Container')}${f('zufahrt','Zufahrt Ambulanz','z. B. über Bahnhofstrasse, Tor Nord')}
    ${f('arztName','Arzt vor Ort (Name)','Dr. med. …')}${f('arztAdr','Arzt Adresse','Strasse, Ort')}${f('arztTel','Arzt Telefon','056 …')}
    ${f('spitalName','Nächstes Spital','Spital Muri')}${f('spitalAdr','Spital Adresse','Spitalstrasse 144, 5630 Muri')}${f('spitalTel','Spital Telefon','056 …')}
+   <div class="f full"><span class="small" style="font-weight:600;color:var(--ink2)">Werke bei Leitungsschaden <span class="muted" style="font-weight:400">Störungsnummern aus den Werkleitungsplänen oder vom Werk, nur ausfüllen, was es auf der Baustelle gibt.</span></span></div>
+   ${NF_WERKE.map(([k,l])=>f(k,l,'Störungsnummer')).join('')}${f('empfang','Ohne Handyempfang: wo telefonieren?','z. B. beim Installationsplatz oder Festnetz im Restaurant nebenan',true)}
    ${f('nothelfer','Nothelfer auf der Baustelle',nfNothelfer(b)||'Namen',true)}${f('einbruch','Einbruch / Diebstahl','',true)}${f('medien','Hinweis Medien und Dritte','',true)}
    ${bild(1,'Kroki Baustelle','Kartenausschnitt mit Baustelle, Zufahrt und Sammelplatz. Bild, PDF oder Word-Datei (.docx) wählen, danach Seite wählen und Ausschnitt mit dem Finger einrahmen. Liegt die Datei in einem geteilten OneDrive-Ordner, zuerst in der App «Dateien» nach «Auf meinem iPad» kopieren und von dort wählen.')}
    ${bild(2,'Kroki Umgebung','Grösserer Ausschnitt mit Baustelle, Arzt und Spital. Aus derselben Datei möglich, einfach einen anderen Ausschnitt einrahmen.')}
-  </div><div class="row mt"><button class="btn p" onclick="saveNotfall('${id}')">Notfallblatt speichern</button><button class="btn" onclick="saveNotfall('${id}',true)">Speichern und PDF</button></div></div>`;}
+  </div><details class="mt"><summary class="small" style="font-weight:600;cursor:pointer">Vorgehen bei Gasleitung, Strom und Grabeneinsturz (steht auf der letzten Seite des PDF)</summary>${nfEreignisHtml()}</details><div class="row mt"><button class="btn p" onclick="saveNotfall('${id}')">Notfallblatt speichern</button><button class="btn" onclick="saveNotfall('${id}',true)">Speichern und PDF</button></div></div>`;}
 function nfKoordHint(v){const e=document.getElementById('nfKH');if(!e)return;const k=nfKoord(v);e.innerHTML=k?esc(nfKoordText(k)):(v?'<span class="crit-c">Koordinaten nicht erkannt</span>':'');}
 function nfLesen(id){const b=DB.baustellen.find(x=>x.id===id);const n=nfDaten(b);
-  ['strasse','plz','such','koord','sammel','zufahrt','arztName','arztAdr','arztTel','spitalName','spitalAdr','spitalTel','nothelfer','einbruch','medien'].forEach(k=>{const e=document.getElementById('nf_'+k);if(e)n[k]=e.value.trim();});
+  ['strasse','plz','such','koord','sammel','zufahrt','arztName','arztAdr','arztTel','spitalName','spitalAdr','spitalTel','nothelfer','werkGas','werkStrom','werkWasser','werkKanal','werkTelecom','empfang','einbruch','medien'].forEach(k=>{const e=document.getElementById('nf_'+k);if(e)n[k]=e.value.trim();});
   b.notfall=n;return b;}
 function saveNotfall(id,pdf){const b=nfLesen(id);save();toast('Notfallblatt gespeichert.');if(pdf)pdfNotfall(id);else render();}
 function nfBildWeg(id,nr){const b=nfLesen(id);b.notfall['kroki'+nr]='';save();render();}
@@ -6379,14 +6382,20 @@ async function pdfNotfall(bid){const b=DB.baustellen.find(x=>x.id===bid);if(!b)r
   zeilen.push(['Ärzte vor Ort',[n.arztName,n.arztAdr,n.arztTel].filter(Boolean).join(', ')||'–']);
   zeilen.push(['Nächstes Spital',[n.spitalName,n.spitalAdr,n.spitalTel].filter(Boolean).join(', ')||'–']);
   zeilen.push(['Nothelfer Baustelle',nfNothelfer(b)||'–']);
+  zeilen.push(['Werke bei Leitungsschaden',NF_WERKE.filter(([kk])=>n[kk]).map(([kk,l])=>l+': '+n[kk]).join('\n')||'Nummern der Werke noch nicht erfasst']);
+  zeilen.push(['Ohne Handyempfang',(n.empfang?n.empfang+'. ':'')+NF_OHNE_EMPFANG]);
   zeilen.push(['Einbruch / Diebstahl',n.einbruch||'Kantonspolizei (Notruf 117)']);
   d.tabelle(['Wer','Nummer / Angaben'],zeilen,[1.4,3.2],{size:9.5});
   d.hinweis(n.medien||NF_MEDIEN);
   if(n.kroki1)krokiAn(n.kroki1,n.kroki1w,n.kroki1h,'Kroki Baustelle',nfKarte(k),'Standort');
   if(n.kroki2){d.neueSeite();kopfTab();krokiAn(n.kroki2,n.kroki2w,n.kroki2h,'Kroki Umgebung'+(n.arztName||n.spitalName?' · '+[n.arztName,n.spitalName].filter(Boolean).join(' · '):''),nfRoute(k,n.spitalAdr||n.spitalName),'Route Spital');}
   if(!n.kroki1&&!n.kroki2){d.abstand(6);d.text('Kein Kroki hinterlegt.',{size:9,farbe:'0.6 0.1 0.1'});}
+  d.neueSeite();d.text('Vorgehen im Ereignis',{size:18,bold:true,nach:2});d.text('Zuerst sich selbst schützen, dann alarmieren, dann helfen. Meldeschema: Was? Wo? Wer? Wann?',{size:9.5,nach:6});
+  NF_EREIGNIS.forEach(([t,sch])=>{d.titel(t,{vor:6});sch.forEach((x,i)=>d.text((i+1)+'. '+x,{size:10,nach:2}));});
+  const werkZ=NF_WERKE.filter(([kk])=>n[kk]).map(([kk,l])=>l+': '+n[kk]);d.titel('Nummern',{vor:8});d.text(['Ambulanz 144 · Feuerwehr 118 · Polizei 117 · Rega 1414'].concat(werkZ).join('\n'),{size:10,nach:2});
+  d.hinweis('Ohne Handyempfang: '+(n.empfang?n.empfang+'. ':'')+NF_OHNE_EMPFANG);
   d.fuss('Notfallblatt · '+b.name+' · Stand '+fmtD(today())+' · gut sichtbar beim Baustellenbüro, im Container und in den Fahrzeugen aushängen.');
-  await pdfSpeichern('Notfallblatt_'+(b.nr||b.name).replace(/[^\wäöüÄÖÜ-]+/g,'_')+'.pdf',d);}
+  await pdfSpeichern(pdfName(['Notfallblatt',b.nr||b.name]),d);}
 
 
 /* ===== Phase 3: Unterschriften auf dem iPad, 10-Minuten-Schulung, Erstanweisung ===== */
@@ -6507,7 +6516,7 @@ async function pdfInstruktion(id){
   if(r.sigDurch){const j=await alsJpeg(r.sigDurch);if(j)d.bildAn(j,d.links,yb-56,150,43);}
   d.rechteck(d.links,yb-58,170,.7,.2);d.y=yb-70;
   d.fuss('Mit der Unterschrift bestätigen die Teilnehmenden, dass sie die Instruktion verstanden haben und die Regeln anwenden. Grundlage: VUV Art. 6, EKAS 6508, Suva – 10 lebenswichtige Regeln.'+(r.art==='Kurzschulung'?'':' Wiederholung alle '+cfg('instrIntervall',12)+' Monate.'));
-  await pdfSpeichern((r.nr||'Instruktion')+'.pdf',d);}
+  await pdfSpeichern(pdfName([r.nr||'Instruktion',(r.thema||'').slice(0,30)]),d);}
 
 
 /* ===== Gefahrenermittlung vor Baubeginn (ASA-Element 5) ===== */
@@ -6742,7 +6751,7 @@ async function pdfAsa(){const a=asaStand();const d=PDFDoc.doc({kopf:(DB.cfg&&DB.
   pdfKopf(d,'ASA-System: 10 Elemente nach EKAS-Richtlinie 6508','Zuordnung zum Sicherheitsaudit und Stand vom '+fmtD(today()));
   d.tabelle(['#','Element','Im Programm','Stand','Ampel'],a.map(x=>[String(x.nr),x.el,x.wo,x.stand,x.ampel]),[.4,2,3,3.4,.9],{size:8.2});
   d.fuss('Ampel: Grün erfüllt · Orange teilweise · Rot fehlt. Grundlage: EKAS-Richtlinie 6508 (Beizug von Arbeitsärzten und anderen Spezialisten der Arbeitssicherheit), VUV.');
-  await pdfSpeichern('ASA_Uebersicht_'+today()+'.pdf',d);}
+  await pdfSpeichern(pdfName(['ASA_Uebersicht']),d);}
 
 /* Meine Baustelle (Polier): alles, was vorbereitet wurde, nur lesen. */
 function bereitschaft(b){const pers=DB.personen.filter(p=>p.baustelle===b.id),masch=DB.maschinen.filter(m=>m.baustelle===b.id);
@@ -6784,7 +6793,7 @@ function paketFuerPolier(bid){const b=DB.baustellen.find(x=>x.id===bid);if(!b)re
     const ms=DB.massnahmen.filter(m=>m.baustelle===bid&&m.status!=='Erledigt');
     const pid=new Set(ms.map(m=>m.punkt));
     const d={paket:{baustelle:bid,rolle:'Polier',polier:b.polier||'',erstellt:new Date().toISOString(),von:(DB.geraet||{}).name||''},
-      geraet:DB.geraet,exportiert:new Date().toISOString(),seq:DB.seq,cfg:{sibeName:(DB.cfg||{}).sibeName,sibeMail:(DB.cfg||{}).sibeMail,sibeTel:(DB.cfg||{}).sibeTel,firma:(DB.cfg||{}).firma,appUrl:(DB.cfg||{}).appUrl},
+      geraet:DB.geraet,exportiert:new Date().toISOString(),seq:DB.seq,cfg:{sibeName:(DB.cfg||{}).sibeName,sibeMail:(DB.cfg||{}).sibeMail,sibeTel:(DB.cfg||{}).sibeTel,firma:(DB.cfg||{}).firma,appUrl:(DB.cfg||{}).appUrl,logo:(DB.cfg||{}).logo,logoW:(DB.cfg||{}).logoW,logoH:(DB.cfg||{}).logoH},
       baustellen:[b],personen:DB.personen.filter(p=>p.baustelle===bid),maschinen:DB.maschinen.filter(m=>m.baustelle===bid),subs:DB.subs.filter(s=>s.baustelle===bid),
       kontrollen:ks,punkte:DB.punkte.filter(p=>kid.has(p.kontrolle)||pid.has(p.id)),massnahmen:ms,meldungen:(DB.meldungen||[]).filter(m=>m.baustelle===bid),instruktionen:(DB.instruktionen||[]).filter(i=>i.baustelle===bid)};
     const ld=doks(bid);if(ld.length&&await mitDokumentenFragen(ld)){d.dokumente=ld;d.dateien=await dateienFuer(ld);}
@@ -6862,7 +6871,7 @@ S.neu=()=>{
   <div class="card"><div class="form">
     <label class="f req"><span>Kontrollart</span><select id="f_art" onchange="route.art=this.value;render()">${Object.entries(ARTEN).filter(([k])=>k!=='Ereignis').map(([k,v])=>`<option value="${k}" ${k===art?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="f req"><span>Baustelle</span><select id="f_bs" onchange="route.bs=this.value;const pr=document.getElementById('f_pr');if(pr&&pr.value)localStorage.setItem('sademo_user',pr.value);umfInfo();render()">${art==='Systemaudit'?'<option value="BETRIEB">Betrieb (gesamt)</option>':''}${akt.map(b=>`<option value="${b.id}" ${route.bs===b.id?'selected':''}>${esc(b.name)} (${esc(b.nr)})</option>`).join('')}</select></label>
-    ${art==='Geraetepruefung'?`<label class="f req"><span>Gerät / Maschine</span><select id="f_m" onchange="checkBediener()">${DB.maschinen.map(m=>`<option value="${m.id}">${esc(m.name)} · ${esc(m.inv)} · ${esc(m.typ)}</option>`).join('')}</select></label>
+    ${art==='Geraetepruefung'?`<label class="f req"><span>Gerät / Maschine</span><select id="f_m" onchange="checkBediener()">${DB.maschinen.map(m=>`<option value="${m.id}" ${route.m===m.id?'selected':''}>${esc(m.name)} · ${esc(m.inv)} · ${esc(m.typ)}</option>`).join('')}</select><button type="button" class="btn sm mt" onclick="qrScannen()">QR-Etikett scannen</button></label>
     <label class="f"><span>Bediener/in (aus Personenliste)</span><select id="f_bed" onchange="checkBediener()"><option value="">– nicht erfasst –</option>${DB.personen.map(p=>`<option value="${p.id}">${esc(p.name)} · ${esc(p.funktion)}</option>`).join('')}</select><div id="bedHint" class="small"></div></label>`:''}
     <label class="f req"><span>Datum / Zeit</span><input id="f_dt" type="datetime-local" value="${nowLocal()}"></label>
     <label class="f req"><span>Durchgeführt durch</span><input id="f_pr" list="dlPers" placeholder="Name Prüfer/in" value="${esc(localStorage.getItem('sademo_user')||'')}"></label>
@@ -7268,7 +7277,7 @@ function dashBody(){
 S.dashboard=()=>{route.tab='auswertung';return S.start();};
 
 /* ---------- Stammdaten ---------- */
-S.maschinen=()=>`<div class="head"><div><h1>Maschinen / Geräte</h1><p>Maschinenregister – Prüfungen liegen unter Kontrollen</p></div><button class="btn p" onclick="editM('')">＋ Neu</button></div>
+S.maschinen=()=>`<div class="head"><div><h1>Maschinen / Geräte</h1><p>Maschinenregister – Prüfungen liegen unter Kontrollen</p></div><div class="row"><button class="btn" onclick="qrScannen()">QR scannen</button><button class="btn" onclick="pdfMaschinenQR('')">QR-Etiketten (PDF)</button><button class="btn p" onclick="editM('')">＋ Neu</button></div></div>
   <div class="list">${DB.maschinen.map(m=>{const pr=DB.kontrollen.filter(k=>k.maschine===m.id).sort((a,b)=>b.datum.localeCompare(a.datum));const mg=DB.massnahmen.filter(x=>x.status!=='Erledigt'&&pr.some(k=>(DB.punkte.find(p=>p.id===x.punkt)||{}).kontrolle===k.id)).length;
   return `<button class="item" onclick="editM('${m.id}')"><span class="pill ${m.zustand==='Gesperrt'?'r':m.zustand==='Eingeschränkt'?'o':'g'}">${esc(m.zustand)}</span><span><div class="ti">${esc(m.name)} · ${esc(m.inv)}</div><div class="su">${esc(m.typ)} · ${esc(bs(m.baustelle).name)} · ${pr.length} Prüfungen${pr[0]?' · letzte '+fmtD(pr[0].datum):''}${mg?` · <b class="crit-c">${mg} offene Mängel</b>`:''}${m.naechste&&m.naechste<today()?' · <b class="crit-c">Wartung überfällig</b>':''}</div></span><span class="ch">›</span></button>`;}).join('')}</div>
   ${route.edit!==undefined?formM(route.edit):''}`;
@@ -7837,7 +7846,7 @@ function importMerge(inp){const f=inp.files[0];if(!f)return;inp.value='';
       rep.det.map(x=>`· ${x.key}: ${x.n} neu, ${x.a} aktualisiert, ${x.b} behalten`).join('\n')+
       '';
     dlg({titel:'Daten zusammenführen?',text:txt,ok:'Abgleich durchführen'}).then(j=>{if(!j)return;
-    const dat=d.dateien;delete d.dateien;mergeApply(d);dateienEinlesen(dat).then(n=>{if(n)toast(n+' Dokumente übernommen.');});if(d.paket){DB.cfg=DB.cfg||{};DB.cfg.rolle='Polier';DB.cfg.letztesBackup=new Date().toISOString();DB.cfg.meineBaustelle=d.paket.baustelle;if(d.paket.polier&&!localStorage.getItem('sademo_user'))localStorage.setItem('sademo_user',d.paket.polier);}snapSig();save();
+    const dat=d.dateien;delete d.dateien;mergeApply(d);if(d.cfg){DB.cfg=DB.cfg||{};['firma','logo','logoW','logoH'].forEach(kk=>{if(d.cfg[kk]&&!DB.cfg[kk])DB.cfg[kk]=d.cfg[kk];});}dateienEinlesen(dat).then(n=>{if(n)toast(n+' Dokumente übernommen.');});if(d.paket){DB.cfg=DB.cfg||{};DB.cfg.rolle='Polier';DB.cfg.letztesBackup=new Date().toISOString();DB.cfg.meineBaustelle=d.paket.baustelle;if(d.paket.polier&&!localStorage.getItem('sademo_user'))localStorage.setItem('sademo_user',d.paket.polier);}snapSig();save();
     DB.cfg.letzterAbgleich={geraet:(d.geraet||{}).name||'?',am:new Date().toISOString(),neu:rep.neu,akt:rep.akt};save();
     render();toast(`Abgleich fertig: ${rep.neu} neu, ${rep.akt} aktualisiert.`);});
   }).catch(()=>toast('Datei ungültig oder kein Backup dieses Programms.'));}
@@ -7861,6 +7870,7 @@ S.einstellungen2=()=>{
     <label class="f"><span>Telefon (akute Gefahr)</span><input value="${esc(c.sibeTel||'')}" onchange="setCfg('sibeTel',this.value)" placeholder="+41 79 000 00 00"></label>
     <label class="f full"><span>Adresse dieses Programms (für den Formular-QR-Code)</span><input value="${esc(c.appUrl||'')}" onchange="setCfg('appUrl',this.value)" placeholder="${esc(location.href.split('#')[0])}"></label>
   </div><div class="row mt"><button class="btn" onclick="go('aushang')">QR-Aushang ansehen</button></div></div>
+  ${logoKarte()}
 
   <div class="card"><h3>Erinnerungen</h3><div class="form mt">
     <label class="f"><span>Instruktion wiederholen alle … Monate</span><input type="number" min="1" value="${esc(cfg('instrIntervall',12))}" onchange="setCfg('instrIntervall',+this.value)"></label>
@@ -7952,14 +7962,82 @@ function startHinweise(){
   if(backupAlt())msgs.push('Backup fällig');
   if(msgs.length)setTimeout(()=>toast(msgs.join(' · ')),600);}
 
+
+/* ===== Schritt 5 (02.12.2026): Notfall-Ergänzungen, Maschinen-QR, Firmenlogo, PDF-Ablage ===== */
+const NF_WERKE=[['werkGas','Gas (Störungsdienst)'],['werkStrom','Strom (Störungsdienst)'],['werkWasser','Wasser (Störungsdienst)'],['werkKanal','Abwasser / Kanalisation'],['werkTelecom','Telekom / Kabelnetz']];
+const NF_EREIGNIS=[
+ ['Gasleitung beschädigt',['Maschine sofort abstellen. Nichts mehr ein- oder ausschalten, kein Feuer, nicht rauchen.','Alle verlassen den Bereich, auf die Seite, von der der Wind kommt. Absperren, niemand mehr hinein.','Erst ausserhalb des Gasgeruchs telefonieren: 118 und Gaswerk.','Leitung nicht selbst abdichten oder zudrücken. Auf Feuerwehr und Werk warten, Zufahrt einweisen.']],
+ ['Stromkabel oder Freileitung getroffen',['Maschinist bleibt in der Kabine und bewegt den Ausleger, wenn möglich, von der Leitung weg.','Alle anderen bleiben weg von Maschine, Kabel und Löffel. Niemand berührt die Maschine.','Elektrizitätswerk alarmieren, Leitung abschalten lassen. Verletzte: 144, aber erst berühren, wenn der Strom sicher aus ist.','Muss der Maschinist wegen Brand raus: mit geschlossenen Füssen weit wegspringen, nie Maschine und Boden zugleich berühren, in kleinen Hüpfern weg.']],
+ ['Graben eingestürzt',['Arbeiten stoppen. Maschinen und Lasten vom Grabenrand weg, keine Erschütterungen.','144 alarmieren: Ort, Anzahl Verschüttete, Zufahrt.','Nie ungesichert in den Graben steigen, nur im verbauten oder geböschten Bereich arbeiten.','Kopf und Brust zuerst freilegen, von Hand graben, Bagger nicht nahe an die Person.','Einweiser an die Zufahrt für den Rettungsdienst stellen.']]];
+const NF_OHNE_EMPFANG='Notrufe gehen auch über ein fremdes Mobilnetz. Ganz ohne Netz: sofort zum angegebenen Ort laufen oder jemanden schicken; Verletzte nicht allein lassen.';
+function nfEreignisHtml(){return `<div class="grid g3 mt">${NF_EREIGNIS.map(([t,s])=>`<div class="card" style="box-shadow:none;border:1px solid var(--line)"><h3 style="font-size:15px">${esc(t)}</h3><ol class="small" style="margin:6px 0 0 18px;padding:0">${s.map(x=>`<li style="margin-bottom:4px">${esc(x)}</li>`).join('')}</ol></div>`).join('')}</div>`;}
+
+/* ---- Firmenlogo für alle PDF ---- */
+function pdfLogo(){const c=DB.cfg||{};return c.logo?{url:c.logo,w:c.logoW||3,h:c.logoH||1}:null;}
+function logoWaehlen(inp){const f=inp.files[0];inp.value='';if(!f)return;bildGross(f,600,(url,w,h)=>{DB.cfg=DB.cfg||{};DB.cfg.logo=url;DB.cfg.logoW=w;DB.cfg.logoH=h;save();render();toast('Logo gespeichert. Es steht jetzt oben rechts auf jedem PDF.');});}
+function logoWeg(){if(!DB.cfg)return;delete DB.cfg.logo;delete DB.cfg.logoW;delete DB.cfg.logoH;save();render();}
+function logoKarte(){const c=DB.cfg||{};return `<div class="card"><h3>Firmenlogo</h3><p class="small muted">Erscheint oben rechts auf jedem PDF. Am besten ein breites Logo auf weissem Grund (JPG oder PNG). Wird mit dem Baustellen-Paket an den Polier weitergegeben.</p>
+  ${c.logo?`<img src="${c.logo}" alt="Firmenlogo" style="max-height:60px;max-width:240px;margin:8px 0;border:1px solid var(--line);padding:4px;background:#fff">`:''}
+  <div class="row mt"><label class="btn">${c.logo?'Logo ersetzen':'Logo wählen'}<input type="file" accept="image/*" hidden onchange="logoWaehlen(this)"></label>${c.logo?'<button class="btn ghost crit-c" onclick="logoWeg()">Entfernen</button>':''}</div></div>`;}
+
+/* ---- PDF-Ablage: einheitlicher Dateiname, Hinweis «In Dateien sichern» ---- */
+function pdfName(teile,dat){return [(dat||today()).slice(0,10)].concat(teile).filter(Boolean).map(t=>String(t).replace(/[^\wäöüÄÖÜ-]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'')).filter(Boolean).join('_').slice(0,90)+'.pdf';}
+function ablageTippZeigen(){const c=DB.cfg||{};if(c.ablageTipp)return Promise.resolve();DB.cfg=DB.cfg||{};DB.cfg.ablageTipp=true;save();
+  return dlg({titel:'PDF ablegen',text:'Im Teilen-Fenster «In Dateien sichern» antippen und den Ordner der Baustelle wählen. Das iPad merkt sich den zuletzt gewählten Ordner.\n\nDer Dateiname beginnt immer mit dem Datum, so bleiben die Berichte im Ordner sortiert.',ok:'Verstanden',abbrechen:'Schliessen'});}
+
+/* ---- QR-Code je Maschine ---- */
+function maschinenLink(m){return appUrl()+'#g/'+m.id;}
+function qrAnPdf(d,text,x,yy,seite){try{const m=QR.encode(text);const nn=m.length,q=3,mod=seite/(nn+2*q);d.rechteck(x,yy,seite,seite,1);
+  for(let r=0;r<nn;r++)for(let cc=0;cc<nn;cc++)if(m[r][cc])d.rechteck(x+(cc+q)*mod,yy+(nn-1-r+q)*mod,mod+.15,mod+.15,0);}catch(e){}}
+async function pdfMaschinenQR(bid){const ms=DB.maschinen.filter(m=>!bid||m.baustelle===bid);if(!ms.length){toast('Keine Maschinen erfasst.');return;}
+  const d=PDFDoc.doc({kopf:(DB.cfg&&DB.cfg.firma)||'Sicherheitsaudit'});
+  d.text('QR-Etiketten Maschinen',{size:15,bold:true,nach:2});
+  d.text('Ausschneiden und gut sichtbar in der Kabine oder am Gerät anbringen. In der App «QR scannen» antippen und Etikett scannen: die Geräteprüfung dieser Maschine öffnet sich.',{size:8.5,nach:6});
+  const sp=2,bw=d.breite/sp,bh=150;let i=0;
+  for(const m of ms){if(i%sp===0){if(d.y-bh<50){d.neueSeite();}}
+    const x=d.links+(i%sp)*bw,yTop=d.y;d.kasten(x+3,yTop-bh+3,bw-6,bh-6,undefined,'0.6 0.6 0.6',.5);
+    qrAnPdf(d,maschinenLink(m),x+10,yTop-bh+14,118);
+    const tx=x+136;const nz=d.umbruchVon(m.name||'Maschine',10.5,true,bw-146).slice(0,2);nz.forEach((z,j)=>d.textAn(z,tx,yTop-26-j*13,10.5,true));
+    let ty=yTop-26-nz.length*13-4;d.textAn('Inv.-Nr. '+(m.inv||'–'),tx,ty,9,false);
+    d.umbruchVon(m.typ||'',8,false,bw-146).slice(0,3).forEach((z,j)=>d.textAn(z,tx,ty-14-j*10,8,false,'0.35 0.35 0.35'));
+    d.textAn('Scannen = Geräteprüfung',tx,yTop-bh+22,8,true,'0.1 0.3 0.6');
+    if(i%sp===sp-1)d.y=yTop-bh;i++;}
+  if(i%sp)d.y-=bh;
+  await pdfSpeichern(pdfName(['QR_Maschinen',bid?(bs(bid)||{}).name:'alle']),d);}
+function geraetAusQR(text){const t=String(text||'');let mt=t.match(/#g\/([^\/#?]+)/);if(mt){return {m:mt[1],name:(t.split('#g/')[1]||'').split('/').slice(1).join('/')};}
+  mt=t.match(/#m\/([^\/#?]+)/);if(mt)return {melden:mt[1]};return null;}
+function geraetOeffnen(id,name){const m=DB.maschinen.find(x=>x.id===id);
+  if(!m){dlg({titel:'Maschine nicht gefunden',text:'Diese Maschine ist auf diesem Gerät nicht erfasst.\n\nAuf dem iPad hat die App auf dem Home-Bildschirm eigene Daten, getrennt von Safari. Den Etikett-QR deshalb in der App mit «QR scannen» lesen, nicht mit der Kamera-App.',ok:'Verstanden',abbrechen:'Schliessen'});go('start');return;}
+  go('neu',{art:'Geraetepruefung',m:m.id,bs:m.baustelle});}
+/* Scanner: jsQR (Apache-2.0) wird erst beim ersten Scannen geladen und liegt offline im Zwischenspeicher */
+let scanStrom=null,scanLauf=false;
+function jsqrLaden(){return window.jsQR?Promise.resolve():new Promise((ok,nein)=>{const s=document.createElement('script');s.src='./jsqr.js';s.onload=()=>ok();s.onerror=()=>nein();document.head.appendChild(s);});}
+async function qrScannen(){
+  const box=document.createElement('div');box.id='scanbox';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+  box.innerHTML='<div style="color:#fff;font-weight:600">QR-Etikett in den Rahmen halten</div><video id="scanvid" playsinline muted style="max-width:92vw;max-height:65vh;border:3px solid #fff;border-radius:12px;background:#000"></video><div id="scanmsg" style="color:#ddd;font-size:14px;min-height:20px"></div><button class="btn" id="scanzu">Abbrechen</button>';
+  document.body.appendChild(box);document.getElementById('scanzu').onclick=scanEnde;
+  const msg=t=>{const e=document.getElementById('scanmsg');if(e)e.textContent=t;};
+  try{await jsqrLaden();}catch(e){msg('Scanner konnte nicht geladen werden. Einmal mit Internet öffnen.');return;}
+  try{scanStrom=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});}
+  catch(e){msg('Kamera nicht freigegeben. In den iPad-Einstellungen die Kamera für diese App erlauben.');return;}
+  const v=document.getElementById('scanvid');v.srcObject=scanStrom;await v.play().catch(()=>{});
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});scanLauf=true;
+  const schritt=()=>{if(!scanLauf)return;if(v.readyState>=2&&v.videoWidth){const s=Math.min(1,640/v.videoWidth);c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);
+      x.drawImage(v,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});
+      if(r&&r.data){const g=geraetAusQR(r.data);if(g){scanEnde();if(g.m)geraetOeffnen(g.m,g.name);else go('melden',{bs:g.melden});return;}msg('Kein Etikett dieser App erkannt.');}}
+    requestAnimationFrame(schritt);};
+  requestAnimationFrame(schritt);}
+function scanEnde(){scanLauf=false;if(scanStrom){scanStrom.getTracks().forEach(t=>t.stop());scanStrom=null;}const b=document.getElementById('scanbox');if(b)b.remove();}
+
 /* ---------- Start ---------- */
 function boot(){
   DB.cfg=DB.cfg||{};DB.meldungen=DB.meldungen||[];DB.instruktionen=DB.instruktionen||[];
   snapSig();
   const h=location.hash;
   if(/^#m\//.test(h)){const b=DB.baustellen.find(x=>x.id===h.slice(3));route={s:'melden',bs:b?b.id:(DB.baustellen[0]||{}).id};render();return;}
+  if(/^#g\//.test(h)){const g=geraetAusQR(h);history.replaceState(null,'',location.pathname+location.search);render();if(g&&g.m)geraetOeffnen(g.m,g.name);return;}
   render();startHinweise();}
-window.addEventListener('hashchange',()=>{const h=location.hash;if(/^#m\//.test(h))go('melden',{bs:h.slice(3)});});
+window.addEventListener('hashchange',()=>{const h=location.hash;if(/^#m\//.test(h))go('melden',{bs:h.slice(3)});else if(/^#g\//.test(h)){const g=geraetAusQR(h);history.replaceState(null,'',location.pathname+location.search);if(g&&g.m)geraetOeffnen(g.m,g.name);}});
 startSpeicher().then(boot,boot);
 
 /* ---------- PDF-Berichte (eigener Erzeuger, funktioniert auch dort, wo Drucken gesperrt ist) ---------- */
@@ -8011,6 +8089,7 @@ async function pdfSpeichern(name,d){
           return true;}
         catch(x){toast('Speichern nicht möglich: '+((x&&x.code)||'unbekannt'));return false;}}
       toast('Speichern nicht möglich: '+((e&&e.code)||'unbekannt'));return false;}}
+  if(navigator.share)await ablageTippZeigen();
   if(await pdfSenden(name,bytes))return true;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('PDF erstellt: '+name);return true;}
@@ -8106,7 +8185,7 @@ async function pdfKontrolle(id,mitAnhang){
       gs.reduce((a,g)=>a.concat(g.punkte.map(p=>[g.titel.replace(/ – .*/,''),p.objekt,p.frage,p.recht||'',p.status,p.bem||''])),[]),
       [1.4,1.8,4.4,1.8,1,1.6]);}
   d.fuss('Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten · BauAV · VUV · EKAS 6508. Ampel: OK/vorbildlich/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.');
-  await pdfSpeichern((k.nr||'Bericht')+'_'+(b.name||'').replace(/[^\wäöüÄÖÜ-]+/g,'_').slice(0,28)+'.pdf',d);}
+  await pdfSpeichern(pdfName([b.nr||(b.name||'').slice(0,28),k.art,k.nr],k.datum),d);}
 
 async function pdfMassnahmen(f){
   let ms=DB.massnahmen.filter(m=>f==='alle'||(f==='nk'?m.nkStatus==='Offen':f==='ueb'?ueberfaellig(m):f==='stopp'?(m.arbeitsstopp==='Ja'&&!m.wiederaufnahmeAm):f==='krit'?(m.status!=='Erledigt'&&(m.prio==='Kritisch'||m.arbeitsstopp==='Ja')):m.status!=='Erledigt'));
@@ -8119,7 +8198,7 @@ async function pdfMassnahmen(f){
       m.zustaendig||'',fmtD(m.termin)+(ueberfaellig(m)?' !':''),m.status,m.nkStatus||m.nk||'']),
     [1.7,1,1.7,3.2,3.2,1.6,.9,.7,1.3,1.1,1,.9]);
   d.fuss('Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage. WK = Wirksamkeitskontrolle. «!» = überfällig.');
-  await pdfSpeichern('Massnahmen_'+titel.replace(/[^\wäöü]+/g,'_')+'_'+today()+'.pdf',d);}
+  await pdfSpeichern(pdfName(['Massnahmen',titel]),d);}
 
 async function pdfFaelligkeiten(){
   const items=instrItems();
@@ -8129,7 +8208,7 @@ async function pdfFaelligkeiten(){
     items.map(i=>[i.typ,i.name+(i.sub?'\n'+i.sub:''),i.was,i.bis?fmtD(i.bis):'–',instrStatusText(i),'']),
     [1.4,2.2,3,1,1.4,2]);
   d.fuss('Vorwarnzeit Instruktionen '+cfg('instrVorlauf',30)+' Tage · Ausweise '+cfg('ausweisVorlauf',60)+' Tage · Wiederholung alle '+cfg('instrIntervall',12)+' Monate.');
-  await pdfSpeichern('Faellige_Instruktionen_'+today()+'.pdf',d);}
+  await pdfSpeichern(pdfName(['Faellige_Instruktionen']),d);}
 
 async function pdfAushang(bid){
   const b=DB.baustellen.find(x=>x.id===bid)||DB.baustellen[0];if(!b)return;
@@ -8174,7 +8253,7 @@ async function pdfAushang(bid){
     .forEach((t,i)=>d.textAn('• '+t,d.links+d.breite/2,yS-26-i*13,8.5,false));
   d.y=yS-84;
   d.fuss('Aushang erstellt '+fmtD(today())+' · Bitte beim Bauzugang, im Aufenthaltscontainer und beim Magazin aushängen · Grundlage: Suva – 10 lebenswichtige Regeln, Sicherheits-Charta');
-  await pdfSpeichern('QR_Aushang_'+(b.name||'Baustelle').replace(/[^\wäöüÄÖÜ-]+/g,'_').slice(0,28)+'.pdf',d);}
+  await pdfSpeichern(pdfName(['QR_Aushang',(b.name||'Baustelle').slice(0,28)]),d);}
 
 async function pdfAuftrag(name){
   const ms=DB.massnahmen.filter(m=>m.status!=='Erledigt'&&(m.zustaendig||'')===name)
@@ -8194,7 +8273,7 @@ async function pdfAuftrag(name){
   d.rechteck(d.links+300,yb-58,150,.7,.2);
   d.y=yb-72;
   d.fuss('Erledigte Punkte werden im Programm nachgeführt; bei Punkten mit Wirksamkeitskontrolle prüft der Bauführer die Wirkung vor Ort nach.');
-  await pdfSpeichern('Auftrag_'+name.replace(/[^\wäöüÄÖÜ-]+/g,'_')+'_'+today()+'.pdf',d);}
+  await pdfSpeichern(pdfName(['Auftrag',name]),d);}
 
 function auftragMail(name){
   const ms=DB.massnahmen.filter(m=>m.status!=='Erledigt'&&(m.zustaendig||'')===name)
