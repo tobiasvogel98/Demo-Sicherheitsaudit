@@ -88,6 +88,12 @@ Pilotdaten nach dem Update scheinbar weg.
   Gelb, Rückgängig); Speichern ersetzt das Foto. Bei Mangel und Verbesserung wird die GPS-Position
   automatisch erfasst (Knopf «Neu erfassen»), Anzeige in LV95 mit Genauigkeit und Kartenlink, im
   Bericht und PDF. iPads ohne Mobilfunk haben kein GPS und orten nur über WLAN.
+* **Schritt 7 (02.12., v20)**: PIN beim Wechsel zu einer höheren Ansicht (Polier → Bauführer oder
+  SiBe); im Code nur als SHA-256-Hash, änderbar durch den SiBe unter Daten / Geräte, reist mit dem
+  Baustellen-Paket. Hürde gegen Umstellen, kein echter Schutz. Einführung mit drei Hinweisen je
+  Ansicht beim ersten Start (nochmals aufrufbar). Unter «Regeln & Gespräch» die offiziellen
+  Suva-Unterlagen (88820.D, 84051.D, Filme, alle Regeln). Markierte Fotos: Original bleibt in
+  `fotosOrig`, im Markier-Fenster «Original wiederherstellen».
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».

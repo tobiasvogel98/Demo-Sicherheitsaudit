@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v19</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v20</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5721,7 +5721,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v19';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v20';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -6793,7 +6793,7 @@ function paketFuerPolier(bid){const b=DB.baustellen.find(x=>x.id===bid);if(!b)re
     const ms=DB.massnahmen.filter(m=>m.baustelle===bid&&m.status!=='Erledigt');
     const pid=new Set(ms.map(m=>m.punkt));
     const d={paket:{baustelle:bid,rolle:'Polier',polier:b.polier||'',erstellt:new Date().toISOString(),von:(DB.geraet||{}).name||''},
-      geraet:DB.geraet,exportiert:new Date().toISOString(),seq:DB.seq,cfg:{sibeName:(DB.cfg||{}).sibeName,sibeMail:(DB.cfg||{}).sibeMail,sibeTel:(DB.cfg||{}).sibeTel,firma:(DB.cfg||{}).firma,appUrl:(DB.cfg||{}).appUrl,logo:(DB.cfg||{}).logo,logoW:(DB.cfg||{}).logoW,logoH:(DB.cfg||{}).logoH},
+      geraet:DB.geraet,exportiert:new Date().toISOString(),seq:DB.seq,cfg:{sibeName:(DB.cfg||{}).sibeName,sibeMail:(DB.cfg||{}).sibeMail,sibeTel:(DB.cfg||{}).sibeTel,firma:(DB.cfg||{}).firma,appUrl:(DB.cfg||{}).appUrl,logo:(DB.cfg||{}).logo,logoW:(DB.cfg||{}).logoW,logoH:(DB.cfg||{}).logoH,pinHash:(DB.cfg||{}).pinHash},
       baustellen:[b],personen:DB.personen.filter(p=>p.baustelle===bid),maschinen:DB.maschinen.filter(m=>m.baustelle===bid),subs:DB.subs.filter(s=>s.baustelle===bid),
       kontrollen:ks,punkte:DB.punkte.filter(p=>kid.has(p.kontrolle)||pid.has(p.id)),massnahmen:ms,meldungen:(DB.meldungen||[]).filter(m=>m.baustelle===bid),instruktionen:(DB.instruktionen||[]).filter(i=>i.baustelle===bid)};
     const ld=doks(bid);if(ld.length&&await mitDokumentenFragen(ld)){d.dokumente=ld;d.dateien=await dateienFuer(ld);}
@@ -6818,7 +6818,7 @@ S.start=()=>{
   return kopf+
   `${leer?`<div class="card mb" style="border-left:4px solid var(--accent)"><h3>Erste Schritte – das Programm ist noch leer</h3>
   <p class="small muted">Wer arbeitet mit diesem Gerät? Die Ansicht zeigt dann nur, was für diese Aufgabe nötig ist.</p>
-  <div class="rollen mb">${ROLLEN.map(r=>`<button class="${rolle()===r?'on':''}" onclick="setRolle('${r}')">${r}</button>`).join('')}</div>
+  <div class="rollen mb">${ROLLEN.map(r=>`<button class="${rolle()===r?'on':''}" onclick="rolleWaehlen('${r}')">${r}</button>`).join('')}</div>
   ${rolle()==='Polier'?`<p>Auf diesem Gerät sind noch keine Baustellen. Der Bauführer bereitet deine Baustelle vor und schickt dir das Baustellen-Paket (Mail, Teams, AirDrop). Unter «Daten / Geräte» → «Daten zusammenführen» einlesen. Danach sind Baustelle, Personen, Maschinen und offene Punkte da, und du kannst direkt mit dem Wochencheck anfangen.</p>
   <div class="row"><button class="btn p" onclick="go('einstellungen')">Baustellen-Paket einlesen</button><button class="btn" onclick="go('baustellen',{edit:''})">Baustelle selbst anlegen</button></div></div>`:`
   <p class="small muted">Drei Dinge, dann kann es losgehen. Alles lässt sich später ändern.</p>
@@ -7051,7 +7051,7 @@ function ppCard(p,ro,k){
       ${begruendungKarte(p,ro)}
       <div class="fotoreihe">${ro?'':`<label class="btn p">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden onchange="addFoto('${p.id}',this)"></label>`}
         <span class="small muted">${krit?'Foto ist Pflicht.':'Ein Foto sagt mehr als drei Sätze.'}</span></div>
-      <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}"${ro?'':` onclick="fotoMarkieren('${p.id}',${i})" style="cursor:pointer"`}>${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>${(p.fotos||[]).length&&!ro?'<div class="small muted">Foto antippen, um die Gefahrenstelle einzukreisen.</div>':''}${gpsZeile(p,ro)}
+      <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}"${ro?'':` onclick="fotoMarkieren('${p.id}',${i})" style="cursor:pointer"`}>${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>${(p.fotos||[]).length&&!ro?'<div class="small muted">Foto antippen, um die Gefahrenstelle einzukreisen. Das Original bleibt erhalten.</div>':''}${gpsZeile(p,ro)}
       <div class="form">
         <label class="f req full"><span>Was ist das Problem?</span><textarea ${ro?'disabled':''} onchange="setP('${p.id}','mangel',this.value)">${esc(p.mangel)}</textarea></label>
         <label class="f req full"><span>Was wird gemacht? (Massnahme)</span><textarea ${ro?'disabled':''} onchange="setP('${p.id}','massnahme',this.value)">${esc(p.massnahme)}</textarea></label>
@@ -7078,7 +7078,7 @@ function verbDetail(p,ro,vorschlag){const dis=ro?'disabled':'';const fehlt=!(p.m
   return `<div class="detail">
     ${begruendungKarte(p,ro,true)}
     <div class="fotoreihe">${ro?'':`<label class="btn">Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden onchange="addFoto('${p.id}',this)"></label>`}<span class="small muted">Foto freiwillig.</span></div>
-    <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}"${ro?'':` onclick="fotoMarkieren('${p.id}',${i})" style="cursor:pointer"`}>${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>${(p.fotos||[]).length&&!ro?'<div class="small muted">Foto antippen, um die Gefahrenstelle einzukreisen.</div>':''}${gpsZeile(p,ro)}
+    <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}"${ro?'':` onclick="fotoMarkieren('${p.id}',${i})" style="cursor:pointer"`}>${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>${(p.fotos||[]).length&&!ro?'<div class="small muted">Foto antippen, um die Gefahrenstelle einzukreisen. Das Original bleibt erhalten.</div>':''}${gpsZeile(p,ro)}
     <div class="form">
       <label class="f req full"><span>Was ist beobachtet worden?</span><textarea ${dis} onchange="setP('${p.id}','mangel',this.value);render()">${esc(p.mangel)}</textarea></label>
       <label class="f full"><span>Vorschlag <span class="muted" style="font-weight:400">(freiwillig)</span></span><textarea ${dis} onchange="setP('${p.id}','massnahme',this.value)">${esc(p.massnahme)}</textarea></label>
@@ -7113,7 +7113,7 @@ function setP(id,f,v){
 }
 function shrink(file,cb){const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.7));};img.src=url;}
 function addFoto(id,inp){const f=inp.files[0];if(!f)return;shrink(f,d=>{const p=DB.punkte.find(x=>x.id===id);p.fotos=p.fotos||[];p.fotos.push(d);save();render();});}
-function delFoto(id,i){const p=DB.punkte.find(x=>x.id===id);p.fotos.splice(i,1);save();render();}
+function delFoto(id,i){const p=DB.punkte.find(x=>x.id===id);p.fotos.splice(i,1);if(p.fotosOrig)p.fotosOrig.splice(i,1);save();render();}
 
 function fazitVorschlag(k,ps){const mg=ps.filter(p=>p.status==='Mangel'),np=ps.filter(p=>p.status==='Nicht geprüft').length,vb=ps.filter(p=>(p.status==='Vorbildlich'||(p.status==='OK'&&(p.bem||'').trim())));const ge=k.art==='Gefahrenermittlung';
   const z=[];
@@ -7339,6 +7339,7 @@ function saveP(id){const o={};['name','funktion','firma','mail','baustelle','fah
 S.gespraech=()=>`<div class="head"><div><h1>10 lebenswichtige Regeln & Sicherheitsgespräch</h1><p>Leitfaden für das Gespräch vor Ort; Teilnehmende werden beim Abschluss der Kontrolle erfasst (Mitwirkung).</p></div></div>
   <div class="card"><h3>10 lebenswichtige Regeln Verkehrsweg- und Tiefbau (Suva)</h3>${STAMM.regeln.map(r=>`<div class="phase"><b>${r.Nr}. ${esc(r.Regel)}</b><div><div><span class="pill b">Mitarbeitende</span> ${esc(r.Arbeitnehmer)}</div><div style="margin-top:6px"><span class="pill n">Vorgesetzte</span> ${esc(r.Vorgesetzter)}</div></div></div>`).join('')}<p class="small muted mt">STOPP bei Gefahr: Arbeit einstellen – Gefahr beheben – weiterarbeiten. Jede Person hat das Recht und die Pflicht dazu (Sicherheits-Charta).</p></div>
   <div class="card mt"><h3>Sicherheitsgespräch – 5 Phasen</h3>${STAMM.sicherheitsgespraech.map(p=>`<div class="phase"><b>${esc(p.Phase)}</b><div><div><b>${esc(p.Ziel)}</b> – ${esc(p.Vorgehen)}</div><div style="margin-top:4px"><q>${esc(p.Beispiel)}</q></div><div class="small muted">${esc(p.Nutzen)} · Dokumentation: ${esc(p.Doku)}</div></div></div>`).join('')}</div>
+  ${suvaKarte()}
   <div class="card mt"><h3>Fachliche Grundlagen</h3><ul class="small">${STAMM.quellen.filter(q=>q.URL).map(q=>`<li><a href="${esc(q.URL)}" target="_blank" rel="noopener">${esc(q.Quelle)}</a> – ${esc(q.Nutzung)}</li>`).join('')}</ul></div>`;
 S.einstellungen=()=>`<div class="head"><div><div class="eyebrow">Einstellungen</div><h1>Kontakt, Erinnerungen, Geräte</h1><p>Angaben für den QR-Aushang, Fristen der Erinnerungen und der Abgleich zwischen mehreren iPads – alles ohne Server.</p></div></div>`+S.einstellungen2()+speicherKarte()+`<div class="head mt"><div><h1>Daten / Backup</h1><p>Prototyp: Daten liegen nur auf diesem Gerät. Regelmässig sichern.</p></div></div>
   <div class="grid g2"><div class="card"><h3>Sicherung</h3><p class="small muted">JSON enthält alle Baustellen, Personen, Maschinen, Kontrollen, Meldungen, Instruktionen, Fotos und Massnahmen.</p><div class="row"><button class="btn p" onclick="exportJSON()">Backup exportieren (JSON)</button><label class="btn">Backup einlesen (ersetzt alles)<input type="file" accept="application/json" hidden onchange="importJSON(this)"></label></div></div>
@@ -7556,7 +7557,7 @@ function dlg(o){
     const w=document.createElement('div');w.className='modal';
     w.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><h3>${esc(o.titel)}</h3>`+
       (o.text?`<p class="small">${esc(o.text).replace(/\n/g,'<br>')}</p>`:'')+
-      (o.input?`<input id="dlg_i" value="${esc(o.wert||'')}" placeholder="${esc(o.platzhalter||'')}">`:'')+
+      (o.input?`<input id="dlg_i" type="${o.typ||'text'}" ${o.typ==='password'?'inputmode="numeric" autocomplete="off"':''} value="${esc(o.wert||'')}" placeholder="${esc(o.platzhalter||'')}">`:'')+
       `<div class="row sp"><button class="btn ghost" id="dlg_n">${esc(o.abbrechen||'Abbrechen')}</button><button class="btn ${o.gefahr?'danger':'p'}" id="dlg_y">${esc(o.ok||'OK')}</button></div></div>`;
     document.body.appendChild(w);
     const fin=v=>{w.remove();document.removeEventListener('keydown',key);res(v);};
@@ -7847,7 +7848,7 @@ function importMerge(inp){const f=inp.files[0];if(!f)return;inp.value='';
       rep.det.map(x=>`· ${x.key}: ${x.n} neu, ${x.a} aktualisiert, ${x.b} behalten`).join('\n')+
       '';
     dlg({titel:'Daten zusammenführen?',text:txt,ok:'Abgleich durchführen'}).then(j=>{if(!j)return;
-    const dat=d.dateien;delete d.dateien;mergeApply(d);if(d.cfg){DB.cfg=DB.cfg||{};['firma','logo','logoW','logoH'].forEach(kk=>{if(d.cfg[kk]&&!DB.cfg[kk])DB.cfg[kk]=d.cfg[kk];});}dateienEinlesen(dat).then(n=>{if(n)toast(n+' Dokumente übernommen.');});if(d.paket){DB.cfg=DB.cfg||{};DB.cfg.rolle='Polier';DB.cfg.letztesBackup=new Date().toISOString();DB.cfg.meineBaustelle=d.paket.baustelle;if(d.paket.polier&&!localStorage.getItem('sademo_user'))localStorage.setItem('sademo_user',d.paket.polier);}snapSig();save();
+    const dat=d.dateien;delete d.dateien;mergeApply(d);if(d.cfg){DB.cfg=DB.cfg||{};['firma','logo','logoW','logoH'].forEach(kk=>{if(d.cfg[kk]&&!DB.cfg[kk])DB.cfg[kk]=d.cfg[kk];});if(d.paket&&d.cfg.pinHash)DB.cfg.pinHash=d.cfg.pinHash;}dateienEinlesen(dat).then(n=>{if(n)toast(n+' Dokumente übernommen.');});if(d.paket){DB.cfg=DB.cfg||{};DB.cfg.rolle='Polier';DB.cfg.letztesBackup=new Date().toISOString();DB.cfg.meineBaustelle=d.paket.baustelle;setTimeout(einfuehrungZeigen,800);if(d.paket.polier&&!localStorage.getItem('sademo_user'))localStorage.setItem('sademo_user',d.paket.polier);}snapSig();save();
     DB.cfg.letzterAbgleich={geraet:(d.geraet||{}).name||'?',am:new Date().toISOString(),neu:rep.neu,akt:rep.akt};save();
     render();toast(`Abgleich fertig: ${rep.neu} neu, ${rep.akt} aktualisiert.`);});
   }).catch(()=>toast('Datei ungültig oder kein Backup dieses Programms.'));}
@@ -7872,6 +7873,7 @@ S.einstellungen2=()=>{
     <label class="f full"><span>Adresse dieses Programms (für den Formular-QR-Code)</span><input value="${esc(c.appUrl||'')}" onchange="setCfg('appUrl',this.value)" placeholder="${esc(location.href.split('#')[0])}"></label>
   </div><div class="row mt"><button class="btn" onclick="go('aushang')">QR-Aushang ansehen</button></div></div>
   ${logoKarte()}
+  ${pinKarte()}
 
   <div class="card"><h3>Erinnerungen</h3><div class="form mt">
     <label class="f"><span>Instruktion wiederholen alle … Monate</span><input type="number" min="1" value="${esc(cfg('instrIntervall',12))}" onchange="setCfg('instrIntervall',+this.value)"></label>
@@ -7881,8 +7883,8 @@ S.einstellungen2=()=>{
   </div><div class="row mt"><button class="btn" onclick="go('instruktion')">Fällige Instruktionen ansehen</button></div></div>
 
   <div class="card"><h3>Ansicht für diese Person</h3><p class="small muted">Bestimmt, welche Menüpunkte und Kacheln erscheinen. Die Daten sind immer dieselben.</p>
-  <div class="rollen mt">${ROLLEN.map(r=>`<button class="${rolle()===r?'on':''}" onclick="setRolle('${r}')">${r}</button>`).join('')}</div>
-  <p class="small muted mt">Polier: Wochencheck, Abfahrtskontrolle (Tagescheck), Geräteprüfung, Ereignis, Meldungen, eigene Punkte und die vorbereitete Baustelle zum Nachschauen, ohne Stammdaten. Bauführer: zusätzlich Rundgang, Personen und Instruktionen. SiBe: alles inklusive Audit und Systemaudit.</p></div>
+  <div class="rollen mt">${ROLLEN.map(r=>`<button class="${rolle()===r?'on':''}" onclick="rolleWaehlen('${r}')">${r}</button>`).join('')}</div>
+  <p class="small muted mt">Polier: Wochencheck, Abfahrtskontrolle (Tagescheck), Geräteprüfung, Ereignis, Meldungen, eigene Punkte und die vorbereitete Baustelle zum Nachschauen, ohne Stammdaten. Bauführer: zusätzlich Rundgang, Personen und Instruktionen. SiBe: alles inklusive Audit und Systemaudit.</p><div class="row mt"><button class="btn sm" onclick="einfuehrungZeigen(true)">Einführung nochmals zeigen</button></div></div>
 
   <div class="card"><h3>Dieses Gerät</h3><p class="small muted">Jedes iPad oder Notebook bekommt einen Namen. Er steht in jedem geänderten Datensatz und entscheidet beim Abgleich, welche Version die neuere ist.</p><div class="form mt">
     <label class="f"><span>Gerätename</span><input value="${esc(DB.geraet.name)}" onchange="setGeraet(this.value)"></label>
@@ -8052,7 +8054,7 @@ let mk=null;
 function fotoMarkieren(id,i){const p=DB.punkte.find(x=>x.id===id);if(!p||!p.fotos||!p.fotos[i])return;
   const img=new Image();img.onload=()=>{
     const box=document.createElement('div');box.id='mkbox';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px';
-    box.innerHTML='<div style="color:#fff;font-weight:600">Gefahrenstelle mit dem Finger einkreisen</div><canvas id="mkc" style="touch-action:none;max-width:96vw;max-height:72vh;background:#000;border-radius:8px"></canvas><div class="row"><button class="btn" id="mkfarbe">Farbe: Rot</button><button class="btn" id="mkzurueck">Rückgängig</button><button class="btn" id="mkab">Abbrechen</button><button class="btn p" id="mkok">Speichern</button></div>';
+    box.innerHTML='<div style="color:#fff;font-weight:600">Gefahrenstelle mit dem Finger einkreisen</div><canvas id="mkc" style="touch-action:none;max-width:96vw;max-height:72vh;background:#000;border-radius:8px"></canvas><div class="row"><button class="btn" id="mkfarbe">Farbe: Rot</button><button class="btn" id="mkzurueck">Rückgängig</button><button class="btn" id="mkab">Abbrechen</button>'+((p.fotosOrig||[])[i]?'<button class="btn" id="mkorig">Original wiederherstellen</button>':'')+'<button class="btn p" id="mkok">Speichern</button></div>';
     document.body.appendChild(box);
     const c=document.getElementById('mkc');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');
     mk={id,i,img,c,x,striche:[],akt:null,farbe:'#e3001b',lw:Math.max(5,Math.round(Math.max(c.width,c.height)/110))};
@@ -8065,9 +8067,58 @@ function fotoMarkieren(id,i){const p=DB.punkte.find(x=>x.id===id);if(!p||!p.foto
     document.getElementById('mkzurueck').onclick=()=>{mk.striche.pop();zeichnen();};
     document.getElementById('mkfarbe').onclick=e=>{const gelb=mk.farbe==='#e3001b';mk.farbe=gelb?'#ffd400':'#e3001b';e.target.textContent='Farbe: '+(gelb?'Gelb':'Rot');};
     document.getElementById('mkab').onclick=()=>{box.remove();mk=null;};
-    document.getElementById('mkok').onclick=()=>{if(mk.striche.length){p.fotos[mk.i]=c.toDataURL('image/jpeg',.85);save();toast('Markierung gespeichert.');}box.remove();mk=null;render();};
+    const mo=document.getElementById('mkorig');if(mo)mo.onclick=()=>{box.remove();mk=null;fotoOriginal(id,i);};
+    document.getElementById('mkok').onclick=()=>{if(mk.striche.length){p.fotosOrig=p.fotosOrig||[];if(!p.fotosOrig[mk.i])p.fotosOrig[mk.i]=p.fotos[mk.i];p.fotos[mk.i]=c.toDataURL('image/jpeg',.85);save();toast('Markierung gespeichert.');}box.remove();mk=null;render();};
     zeichnen();};
   img.src=p.fotos[i];}
+
+
+/* ===== Schritt 7 (02.12.2026): PIN für höhere Ansichten, Einführung, Suva-Unterlagen ===== */
+/* Die PIN ist eine Hürde gegen versehentliches Umstellen, kein Schutz: Das Programm liegt offen im Netz. Gespeichert wird nur der Hash. */
+const PIN_HASH_STD='37ae25f1a0d147f06b9d9ed5b5c900494521aae1da1afae66cb4c44374eacd31';
+const ROLLEN_RANG={'Polier':0,'Bauführer':1,'SiBe / Bauleitung':2};
+async function pinHash(pin){const b=new TextEncoder().encode('sademo-pin:'+pin);const h=await crypto.subtle.digest('SHA-256',b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function pinPruefen(titel){const p=await dlg({titel:titel||'PIN eingeben',text:'Für die Ansicht Bauführer und SiBe braucht es die PIN.',input:true,typ:'password',platzhalter:'PIN',ok:'Weiter'});
+  if(p===null)return false;const ok=(await pinHash(p))===((DB.cfg||{}).pinHash||PIN_HASH_STD);if(!ok)toast('PIN falsch.');return ok;}
+async function rolleWaehlen(r){const alt=rolle();
+  if((ROLLEN_RANG[r]||0)>(ROLLEN_RANG[alt]||0)&&!(await pinPruefen('PIN für die Ansicht «'+r+'»')))return;
+  setRolle(r);setTimeout(einfuehrungZeigen,300);}
+async function pinAendern(){if(!(await pinPruefen('Aktuelle PIN')))return;
+  const n=await dlg({titel:'Neue PIN',text:'Mindestens 4 Ziffern. Die neue PIN reist mit dem nächsten Baustellen-Paket auf die Geräte der Poliere.',input:true,typ:'password',platzhalter:'neue PIN',ok:'Weiter'});
+  if(!n)return;if(!/^\d{4,}$/.test(n)){toast('Nur Ziffern, mindestens 4.');return;}
+  const n2=await dlg({titel:'Neue PIN wiederholen',input:true,typ:'password',platzhalter:'neue PIN',ok:'Speichern'});
+  if(n2!==n){toast('Die PIN stimmt nicht überein.');return;}
+  DB.cfg.pinHash=await pinHash(n);save();toast('PIN geändert.');}
+function pinKarte(){if(rolle()!=='SiBe / Bauleitung')return '';return `<div class="card"><h3>PIN für Bauführer- und SiBe-Ansicht</h3><p class="small muted">Wer von «Polier» auf «Bauführer» oder «SiBe» umstellt, muss die PIN eingeben. Zurück zur Polier-Ansicht geht ohne PIN. Die PIN verhindert versehentliches Umstellen; gegen jemanden, der den Programmcode liest, schützt sie nicht.</p><div class="row mt"><button class="btn" onclick="pinAendern()">PIN ändern</button></div></div>`;}
+
+/* Einführung: drei Hinweise beim ersten Start je Ansicht */
+const EINF={
+ 'Polier':[['Wochencheck','Einmal pro Woche unter «Neue Kontrolle» den Wochencheck starten. Anhaken, welche Arbeiten diese Woche laufen; nur die passenden Punkte erscheinen.'],
+   ['Mangel erfassen','Mangel antippen, Foto aufnehmen und die Stelle einkreisen. Eine Massnahme aus den Vorschlägen antippen. Bei rotem Arbeitsstopp: Arbeit einstellen, Bereich sichern, melden.'],
+   ['Abschliessen und senden','Am Schluss abschliessen und unterschreiben, dann das PDF senden. Die Daten liegen nur auf diesem iPad: das Baustellen-Paket des Bauführers einlesen, Rückgaben über «Daten / Geräte».']],
+ 'Bauführer':[['Baustelle vorbereiten','Unter «Baustellen»: Notfallblatt mit Kroki, Dokumente (SiGe-Konzept, Pläne) und Gefahrenermittlung. Erst dann ist die Baustelle bereit.'],
+   ['Paket an den Polier','Das Baustellen-Paket (mit oder ohne Dokumente) per Mail, Teams oder AirDrop an den Polier. Er liest es ein und sieht nur seine Baustelle.'],
+   ['Rundgang und Massnahmen','Rundgang mit den laufenden Arbeiten, Mängel mit Termin und Zuständigem. Unter «Massnahmen» sieht man, was offen und überfällig ist.']],
+ 'SiBe / Bauleitung':[['Audit und ASA','Audit Tiefbau für die vertiefte Kontrolle, unter Start → Auswertung die Übersicht der 10 ASA-Elemente mit PDF.'],
+   ['Inhalte und Regeln','Begründungen, Sollbilder und Zusatzmodule sind Vorschläge. Vor dem Live-Start prüft der SiBe sie im Prüfdokument.'],
+   ['Daten sichern','Kein Server: regelmässig Backup exportieren und Geräte über «Daten zusammenführen» abgleichen. Die PIN für Bauführer und SiBe lässt sich unter «Daten / Geräte» ändern.']]};
+function einfuehrungZeigen(zwingend){if(!zwingend&&navigator.webdriver)return;DB.cfg=DB.cfg||{};const r=rolle();DB.cfg.einf=DB.cfg.einf||{};if(DB.cfg.einf[r]&&!zwingend)return;
+  const sch=EINF[r]||[];if(!sch.length)return;let i=0;
+  const w=document.createElement('div');w.className='modal';document.body.appendChild(w);
+  const zeig=()=>{const [t,tx]=sch[i];w.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><div class="eyebrow">Einführung ${esc(r)} · ${i+1} von ${sch.length}</div><h3>${esc(t)}</h3><p class="small">${esc(tx)}</p>
+    <div class="row sp"><button class="btn ghost" id="ei_x">Überspringen</button><button class="btn p" id="ei_w">${i<sch.length-1?'Weiter':'Los gehts'}</button></div></div>`;
+    w.querySelector('#ei_x').onclick=fertig;w.querySelector('#ei_w').onclick=()=>{if(i<sch.length-1){i++;zeig();}else fertig();};};
+  const fertig=()=>{DB.cfg.einf[r]=true;save();w.remove();};zeig();}
+
+/* Offizielle Unterlagen der Suva (geprüft 02.12.2026) */
+const SUVA_LINKS=[['Instruktionshilfe 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau (88820.D, Ausgabe 01.08.2026)','https://www.suva.ch/de-ch/download/lern-und-lehrmittel/10-lebenswichtige-regeln-fuer-den-verkehrsweg--und-tiefbau--instruktionshilfe/10-lebenswichtige-regeln-fuer-den-verkehrsweg--und-tiefbau--instruktionshilfe--88820.d'],
+ ['Faltprospekt für die Mitarbeitenden (84051.D, Ausgabe 01.08.2026)','https://www.suva.ch/de-ch/download/regeln-und-tipps/10-lebenswichtige-regeln-fuer-den-verkehrsweg--und-tiefbau--faltprospekt/10-lebenswichtige-regeln-fuer-den-verkehrsweg--und-tiefbau--faltprospekt--84051.d'],
+ ['Filme zu den Regeln (noch Stand 9 Regeln)','https://www.suva.ch/de-ch/praevention/lebenswichtige-regeln-und-bestimmungen/lebenswichtige-regeln-am-arbeitsplatz/lebenswichtige-regeln-fuer-verkehrsweg-und-tiefbau-videos'],
+ ['Alle lebenswichtigen Regeln der Suva','https://www.suva.ch/regeln']];
+function suvaKarte(){return `<div class="card mt"><h3>Offizielle Unterlagen der Suva</h3><p class="small muted">Für Mitarbeitende mit anderer Muttersprache: auf der Suva-Seite oben die Sprache umstellen. Welche Sprachen es für eine Publikation gibt, zeigt die Suva-Seite selbst.</p><ul class="small">${SUVA_LINKS.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul></div>`;}
+
+/* Originalfoto hinter einer Markierung behalten */
+function fotoOriginal(id,i){const p=DB.punkte.find(x=>x.id===id);if(!p||!p.fotosOrig||!p.fotosOrig[i])return;p.fotos[i]=p.fotosOrig[i];p.fotosOrig[i]=null;save();toast('Original wiederhergestellt.');render();}
 
 /* ---------- Start ---------- */
 function boot(){
@@ -8076,7 +8127,7 @@ function boot(){
   const h=location.hash;
   if(/^#m\//.test(h)){const b=DB.baustellen.find(x=>x.id===h.slice(3));route={s:'melden',bs:b?b.id:(DB.baustellen[0]||{}).id};render();return;}
   if(/^#g\//.test(h)){const g=geraetAusQR(h);history.replaceState(null,'',location.pathname+location.search);render();if(g&&g.m)geraetOeffnen(g.m,g.name);return;}
-  render();startHinweise();}
+  render();startHinweise();setTimeout(()=>{if(route.s==='start')einfuehrungZeigen();},900);}
 window.addEventListener('hashchange',()=>{const h=location.hash;if(/^#m\//.test(h))go('melden',{bs:h.slice(3)});else if(/^#g\//.test(h)){const g=geraetAusQR(h);history.replaceState(null,'',location.pathname+location.search);if(g&&g.m)geraetOeffnen(g.m,g.name);}});
 startSpeicher().then(boot,boot);
 
