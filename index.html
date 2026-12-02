@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v16</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v17</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5720,7 +5720,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v16';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v17';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -6540,7 +6540,8 @@ async function pdfInstruktion(id){
 
 /* ===== Zusatzmodule je Tätigkeit (Schritt 4, 02.12.2026) =====
    Beim Start von Wochencheck, Rundgang und Audit werden die laufenden Arbeiten angehakt.
-   W = Punkt kommt auch in den Wochencheck des Poliers (knapp halten), sonst nur Rundgang und Audit.
+   Gewählte Module kommen vollständig in alle Kontrollen (Wunsch Tobias 02.12.: selten mehr als ein, zwei Module pro Woche).
+   W gilt nur noch beim immer aktiven Modul «Verhalten»: nur diese Punkte im Wochencheck.
    Gesetzesgrundlage und Regel kommen vom Basispunkt (ausser anders angegeben).
    Suva-Nummern nur, wo geprüft: 67148 Gräben und Baugruben, 67151 Rückbau und Abbruch, 88834 Schnellwechsler. */
 const MODULE={
@@ -6661,7 +6662,7 @@ Object.assign(THEMA,{
     PUNKT_THEMA[id]='swe';});
 })();
 function modulPunkte(art,sel){const set=new Set(sel.concat(Object.keys(MODULE).filter(m=>MODULE[m].immer)));
-  return STAMM.pruefpunkte.filter(v=>v.Typ==='Modul'&&set.has(v.Modul)&&(art!=='Wochencheck'||v.Wochencheck));}
+  return STAMM.pruefpunkte.filter(v=>v.Typ==='Modul'&&set.has(v.Modul)&&(art!=='Wochencheck'||v.Wochencheck||!MODULE[v.Modul].immer));} /* Wochencheck: gewählte Module vollständig, «Verhalten» nur die W-Punkte */
 function modulVorauswahl(bid){const b=bs(bid)||{};if(Array.isArray(b.module))return {sel:b.module,quelle:'wie bei der letzten Kontrolle dieser Baustelle'};
   const ge=geStand(bid).fertig;if(!ge)return {sel:[],quelle:''};
   const ps=DB.punkte.filter(p=>p.kontrolle===ge.id&&(p.status==='OK'||p.status==='Mangel'||p.status==='Verbesserung'));

@@ -70,7 +70,7 @@ Pilotdaten nach dem Update scheinbar weg.
   unter «Positives und Bemerkungen». Alte Kontrollen mit «Vorbildlich» bleiben lesbar.
 * **Zusatzmodule je Tätigkeit (02.12., v16)**: Beim Start von Wochencheck, Rundgang und Audit
   werden die laufenden Arbeiten angehakt (13 Module, «Verhalten der Mitarbeitenden» immer dabei,
-  57 Punkte, im Wochencheck nur die mit W markierten, 24). Vorauswahl aus der letzten Kontrolle der
+  57 Punkte). Seit v17 kommen die gewählten Module auch in den Wochencheck vollständig; von «Verhalten» nur 2 Punkte. Vorauswahl aus der letzten Kontrolle der
   Baustelle, sonst aus der Gefahrenermittlung. Jeder Punkt hat ein Thema mit Begründung, Sollbild und
   Massnahmen; 6 neue Themen. Graben-Messfelder (Tiefe, Breite, Boden, Sicherung) mit Warnung, im
   Bericht und PDF. Schnellwechsler und Gegendrucktest (Suva 88834) in der Geräteprüfung Bagger; der
