@@ -84,6 +84,10 @@ Pilotdaten nach dem Update scheinbar weg.
   (Apache-2.0) als `jsqr.js`, erst beim Scannen geladen, im Offline-Speicher. Firmenlogo unter
   Daten / Geräte, oben rechts auf jedem PDF, reist mit dem Paket. Dateinamen beginnen mit dem Datum
   (Bericht: Datum der Kontrolle); einmaliger Hinweis «In Dateien sichern» vor dem ersten Teilen.
+* **Schritt 6 (02.12., v19)**: Foto beim Prüfpunkt antippen → mit dem Finger einkreisen (Rot oder
+  Gelb, Rückgängig); Speichern ersetzt das Foto. Bei Mangel und Verbesserung wird die GPS-Position
+  automatisch erfasst (Knopf «Neu erfassen»), Anzeige in LV95 mit Genauigkeit und Kartenlink, im
+  Bericht und PDF. iPads ohne Mobilfunk haben kein GPS und orten nur über WLAN.
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».

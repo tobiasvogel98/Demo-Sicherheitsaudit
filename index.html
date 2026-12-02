@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v18</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v19</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5721,7 +5721,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v18';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v19';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -7051,7 +7051,7 @@ function ppCard(p,ro,k){
       ${begruendungKarte(p,ro)}
       <div class="fotoreihe">${ro?'':`<label class="btn p">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden onchange="addFoto('${p.id}',this)"></label>`}
         <span class="small muted">${krit?'Foto ist Pflicht.':'Ein Foto sagt mehr als drei Sätze.'}</span></div>
-      <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}">${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>
+      <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}"${ro?'':` onclick="fotoMarkieren('${p.id}',${i})" style="cursor:pointer"`}>${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>${(p.fotos||[]).length&&!ro?'<div class="small muted">Foto antippen, um die Gefahrenstelle einzukreisen.</div>':''}${gpsZeile(p,ro)}
       <div class="form">
         <label class="f req full"><span>Was ist das Problem?</span><textarea ${ro?'disabled':''} onchange="setP('${p.id}','mangel',this.value)">${esc(p.mangel)}</textarea></label>
         <label class="f req full"><span>Was wird gemacht? (Massnahme)</span><textarea ${ro?'disabled':''} onchange="setP('${p.id}','massnahme',this.value)">${esc(p.massnahme)}</textarea></label>
@@ -7078,7 +7078,7 @@ function verbDetail(p,ro,vorschlag){const dis=ro?'disabled':'';const fehlt=!(p.m
   return `<div class="detail">
     ${begruendungKarte(p,ro,true)}
     <div class="fotoreihe">${ro?'':`<label class="btn">Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden onchange="addFoto('${p.id}',this)"></label>`}<span class="small muted">Foto freiwillig.</span></div>
-    <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}">${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>
+    <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}"${ro?'':` onclick="fotoMarkieren('${p.id}',${i})" style="cursor:pointer"`}>${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>${(p.fotos||[]).length&&!ro?'<div class="small muted">Foto antippen, um die Gefahrenstelle einzukreisen.</div>':''}${gpsZeile(p,ro)}
     <div class="form">
       <label class="f req full"><span>Was ist beobachtet worden?</span><textarea ${dis} onchange="setP('${p.id}','mangel',this.value);render()">${esc(p.mangel)}</textarea></label>
       <label class="f full"><span>Vorschlag <span class="muted" style="font-weight:400">(freiwillig)</span></span><textarea ${dis} onchange="setP('${p.id}','massnahme',this.value)">${esc(p.massnahme)}</textarea></label>
@@ -7102,6 +7102,7 @@ function setP(id,f,v){
   const p=DB.punkte.find(x=>x.id===id);p[f]=v;
   if(f==='status'&&v==='Mangel'){if(p.stoppVorschlag==='Ja'&&!p._touched)p.arbeitsstopp='Ja';p._touched=true;if(p.terminAuto||!p.termin){p.termin=fristFuer(p.prio);p.terminAuto=true;}}
   if(f==='status'&&v==='Verbesserung'){p.arbeitsstopp='Nein';if(p.terminAuto)p.termin='';}
+  if(f==='status'&&(v==='Mangel'||v==='Verbesserung')&&!p.gps)setTimeout(()=>gpsHolen(id,true),50);
   if(f==='prio'&&p.terminAuto){p.termin=fristFuer(v);}
   if(f==='termin'){p.terminAuto=false;}
   if(f==='arbeitsstopp'&&v==='Ja'&&p.terminAuto){p.termin=today();}
@@ -7205,7 +7206,7 @@ S.bericht=()=>{
     ${k.fazit?`<h2>Kurzfazit</h2><p>${esc(k.fazit)}</p>`:''}
     ${!e&&istRegelGruppiert(k)?`<h2>Bereichsbewertung${k.umfang==='voll'?' – Regeln, Maschinen und Anschlagmittel':' entlang der 10 lebenswichtigen Regeln'}</h2><table><thead><tr><th style="width:28px"></th><th>Bereich</th><th>Geprüft</th><th>Mängel</th><th>Bewertung</th><th>Beurteilung / besprochen mit</th></tr></thead><tbody>${gs.map(g=>{const br=k.bereich[g.key]||{};return `<tr><td><span class="a ${ampelGruppe(g.punkte)}"></span></td><td>${esc(g.titel)}</td><td>${g.punkte.filter(p=>p.status!=='Nicht geprüft').length}/${g.punkte.length}</td><td>${g.punkte.filter(p=>p.status==='Mangel').length}</td><td>${esc(br.note||'–')}</td><td>${esc(br.text||'')}${br.mit?` <small>(mit ${esc(br.mit)})</small>`:''}</td></tr>`;}).join('')}</tbody></table>`:''}
     ${e?'':`<h2>Mängel und Massnahmen</h2>
-    ${mg.length?`<table><thead><tr><th>Ampel</th><th>Objekt / Regel</th><th>Mangel</th><th>Massnahme / Sofortmassnahme</th><th>Prio</th><th>Stopp</th><th>Zuständig</th><th>Termin</th><th>WK</th></tr></thead><tbody>${mg.map(p=>`<tr><td><span class="a ${ampel(p)}"></span>${ampel(p)}</td><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}<br>${esc(p.recht||'')}</small></td><td>${esc(p.mangel)}${p.betroffene?`<br><small>Betroffene: ${esc(p.betroffene)}</small>`:''}</td><td>${esc(p.massnahme)}${p.sofort?`<br><b>Sofort:</b> ${esc(p.sofort)}`:''}${p.stoppBegruendung?`<br><small>Kein Stopp, weil: ${esc(p.stoppBegruendung)}</small>`:''}<br><small>STOP: ${esc(p.stopArt)}</small></td><td>${esc(p.prio)}</td><td>${esc(p.arbeitsstopp)}${p.freigabe?`<br><small>Freigabe: ${esc(p.freigabe)}</small>`:''}${p.arbeitsstopp==='Ja'?`<br><small>${stoppDauer(p)}</small>`:''}</td><td>${esc(p.zustaendig)}</td><td>${fmtD(p.termin)}</td><td>${esc(p.nk)}</td></tr>${p.fotos&&p.fotos.length?`<tr><td colspan="9">${p.fotos.map(f=>`<img class="p" src="${f}" alt="">`).join('')}</td></tr>`:''}`).join('')}</tbody></table>`:'<p>Keine Mängel festgestellt.</p>'}
+    ${mg.length?`<table><thead><tr><th>Ampel</th><th>Objekt / Regel</th><th>Mangel</th><th>Massnahme / Sofortmassnahme</th><th>Prio</th><th>Stopp</th><th>Zuständig</th><th>Termin</th><th>WK</th></tr></thead><tbody>${mg.map(p=>`<tr><td><span class="a ${ampel(p)}"></span>${ampel(p)}</td><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}<br>${esc(p.recht||'')}${p.gps?`<br>Position: ${esc(gpsText(p.gps))} · <a href="${gpsKarte(p.gps)}" target="_blank" rel="noopener">Karte</a>`:''}</small></td><td>${esc(p.mangel)}${p.betroffene?`<br><small>Betroffene: ${esc(p.betroffene)}</small>`:''}</td><td>${esc(p.massnahme)}${p.sofort?`<br><b>Sofort:</b> ${esc(p.sofort)}`:''}${p.stoppBegruendung?`<br><small>Kein Stopp, weil: ${esc(p.stoppBegruendung)}</small>`:''}<br><small>STOP: ${esc(p.stopArt)}</small></td><td>${esc(p.prio)}</td><td>${esc(p.arbeitsstopp)}${p.freigabe?`<br><small>Freigabe: ${esc(p.freigabe)}</small>`:''}${p.arbeitsstopp==='Ja'?`<br><small>${stoppDauer(p)}</small>`:''}</td><td>${esc(p.zustaendig)}</td><td>${fmtD(p.termin)}</td><td>${esc(p.nk)}</td></tr>${p.fotos&&p.fotos.length?`<tr><td colspan="9">${p.fotos.map(f=>`<img class="p" src="${f}" alt="">`).join('')}</td></tr>`:''}`).join('')}</tbody></table>`:'<p>Keine Mängel festgestellt.</p>'}
     ${e?'':verbBerichtHtml(ps)}
     ${vb.length?`<h2>Positives und Bemerkungen</h2><ul>${vb.map(p=>`<li><b>${esc(p.objekt)}</b>${p.bem?' – '+esc(p.bem):''}</li>`).join('')}</ul>`:''}
     <h2>Alle Prüfpunkte</h2>
@@ -7218,7 +7219,7 @@ S.bericht=()=>{
 
 function verbBerichtHtml(ps){const vv=ps.filter(p=>p.status==='Verbesserung');if(!vv.length)return '';const darf=rolle()!=='Polier';
   return `<h2>Verbesserungsvorschläge (${vv.length})</h2><p style="font-size:11px;color:#555;margin:0 0 6px">Kein Mangel, zählt nicht in die Ampel.${darf?' Bauführer und SiBe können einen Vorschlag zum Mangel hochstufen.':''}</p>
-  <table><thead><tr><th>Objekt / Regel</th><th>Beobachtung</th><th>Vorschlag</th><th>Zuständig</th><th>Termin</th>${darf?'<th class="noprint"></th>':''}</tr></thead><tbody>${vv.map(p=>`<tr><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}</small></td><td>${esc(p.mangel||'–')}</td><td>${esc(p.massnahme||'–')}</td><td>${esc(p.zustaendig||'–')}</td><td>${p.termin?fmtD(p.termin):'–'}</td>${darf?`<td class="noprint"><button class="btn sm" onclick="hochstufen('${p.id}')">Zum Mangel hochstufen</button></td>`:''}</tr>`).join('')}</tbody></table>`;}
+  <table><thead><tr><th>Objekt / Regel</th><th>Beobachtung</th><th>Vorschlag</th><th>Zuständig</th><th>Termin</th>${darf?'<th class="noprint"></th>':''}</tr></thead><tbody>${vv.map(p=>`<tr><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}${p.gps?'<br>Position: '+esc(gpsText(p.gps)):''}</small></td><td>${esc(p.mangel||'–')}</td><td>${esc(p.massnahme||'–')}</td><td>${esc(p.zustaendig||'–')}</td><td>${p.termin?fmtD(p.termin):'–'}</td>${darf?`<td class="noprint"><button class="btn sm" onclick="hochstufen('${p.id}')">Zum Mangel hochstufen</button></td>`:''}</tr>`).join('')}</tbody></table>`;}
 /* ---------- Massnahmen ---------- */
 S.massnahmen=()=>{
   const f=route.f||'offen';const flt=route.flt||{};let ms=DB.massnahmen.slice();
@@ -8029,6 +8030,45 @@ async function qrScannen(){
   requestAnimationFrame(schritt);}
 function scanEnde(){scanLauf=false;if(scanStrom){scanStrom.getTracks().forEach(t=>t.stop());scanStrom=null;}const b=document.getElementById('scanbox');if(b)b.remove();}
 
+
+/* ===== Schritt 6 (02.12.2026): Fotos markieren, GPS-Position am Mangel ===== */
+function gpsText(g){if(!g)return '';const k=lv95aus(g.lat,g.lon);return 'LV95 '+tsd(k.e)+' / '+tsd(k.n)+(g.gen?' (± '+g.gen+' m)':'');}
+function gpsKarte(g){return g?nfKarte({lat:g.lat,lon:g.lon}):'';}
+function gpsInhalt(p,ro){const g=p.gps;
+  return (g?`Position: ${esc(gpsText(g))} · <a href="${gpsKarte(g)}" target="_blank" rel="noopener">Karte</a>`:'Keine Position erfasst.')+
+    (ro?'':` <button class="btn sm" onclick="gpsHolen('${p.id}')">${g?'Neu erfassen':'Position erfassen'}</button>`);}
+function gpsZeile(p,ro){return `<div class="small muted mt" id="gps_${p.id}">${gpsInhalt(p,ro)}</div>`;}
+function gpsHolen(id,still){const p=DB.punkte.find(x=>x.id===id);if(!p)return;
+  if(!navigator.geolocation){if(!still)toast('Dieses Gerät gibt keine Position heraus.');return;}
+  const el=document.getElementById('gps_'+id);if(el&&!still)el.innerHTML='Position wird gesucht …';
+  navigator.geolocation.getCurrentPosition(pos=>{p.gps={lat:+pos.coords.latitude.toFixed(6),lon:+pos.coords.longitude.toFixed(6),gen:Math.round(pos.coords.accuracy||0),zeit:new Date().toISOString()};save();
+      const e=document.getElementById('gps_'+id);if(e)e.innerHTML=gpsInhalt(p,false);},
+    err=>{const e=document.getElementById('gps_'+id);if(e)e.innerHTML=gpsInhalt(p,false);
+      if(!still)toast(err&&err.code===1?'Standort nicht erlaubt. In den iPad-Einstellungen unter Datenschutz, Ortungsdienste für Safari bzw. diese App erlauben.':'Position nicht gefunden. Im Freien nochmals versuchen.');},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:60000});}
+
+/* Markieren: mit dem Finger rot einkreisen, Rückgängig, Speichern ersetzt das Foto */
+let mk=null;
+function fotoMarkieren(id,i){const p=DB.punkte.find(x=>x.id===id);if(!p||!p.fotos||!p.fotos[i])return;
+  const img=new Image();img.onload=()=>{
+    const box=document.createElement('div');box.id='mkbox';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px';
+    box.innerHTML='<div style="color:#fff;font-weight:600">Gefahrenstelle mit dem Finger einkreisen</div><canvas id="mkc" style="touch-action:none;max-width:96vw;max-height:72vh;background:#000;border-radius:8px"></canvas><div class="row"><button class="btn" id="mkfarbe">Farbe: Rot</button><button class="btn" id="mkzurueck">Rückgängig</button><button class="btn" id="mkab">Abbrechen</button><button class="btn p" id="mkok">Speichern</button></div>';
+    document.body.appendChild(box);
+    const c=document.getElementById('mkc');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');
+    mk={id,i,img,c,x,striche:[],akt:null,farbe:'#e3001b',lw:Math.max(5,Math.round(Math.max(c.width,c.height)/110))};
+    const zeichnen=()=>{x.drawImage(img,0,0);mk.striche.concat(mk.akt?[mk.akt]:[]).forEach(s=>{if(s.pt.length<1)return;x.strokeStyle=s.farbe;x.lineWidth=mk.lw;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(s.pt[0][0],s.pt[0][1]);s.pt.forEach(q=>x.lineTo(q[0],q[1]));if(s.pt.length===1)x.lineTo(s.pt[0][0]+.1,s.pt[0][1]);x.stroke();});};
+    const punkt=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+    c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);mk.akt={farbe:mk.farbe,pt:[punkt(e)]};zeichnen();});
+    c.addEventListener('pointermove',e=>{if(!mk.akt)return;e.preventDefault();mk.akt.pt.push(punkt(e));zeichnen();});
+    const ende=()=>{if(mk.akt){mk.striche.push(mk.akt);mk.akt=null;zeichnen();}};
+    c.addEventListener('pointerup',ende);c.addEventListener('pointercancel',ende);
+    document.getElementById('mkzurueck').onclick=()=>{mk.striche.pop();zeichnen();};
+    document.getElementById('mkfarbe').onclick=e=>{const gelb=mk.farbe==='#e3001b';mk.farbe=gelb?'#ffd400':'#e3001b';e.target.textContent='Farbe: '+(gelb?'Gelb':'Rot');};
+    document.getElementById('mkab').onclick=()=>{box.remove();mk=null;};
+    document.getElementById('mkok').onclick=()=>{if(mk.striche.length){p.fotos[mk.i]=c.toDataURL('image/jpeg',.85);save();toast('Markierung gespeichert.');}box.remove();mk=null;render();};
+    zeichnen();};
+  img.src=p.fotos[i];}
+
 /* ---------- Start ---------- */
 function boot(){
   DB.cfg=DB.cfg||{};DB.meldungen=DB.meldungen||[];DB.instruktionen=DB.instruktionen||[];
@@ -8155,7 +8195,7 @@ async function pdfKontrolle(id,mitAnhang){
           if(p.arbeitsstopp==='Ja'&&mm&&mm.stoppSeit){const ende=mm.wiederaufnahmeAm?new Date(mm.wiederaufnahmeAm):new Date();
             const h=Math.max(0,Math.round((ende-new Date(mm.stoppSeit))/36e5));
             stopp+=mm.wiederaufnahmeAm?'\nStopp '+h+' h, Wiederaufnahme '+fmtDT(mm.wiederaufnahmeAm)+' durch '+(mm.wiederaufnahmeDurch||''):'\nlaeuft seit '+h+' h';}
-          return [ampel(p),p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:'')+(p.recht?'\n'+p.recht:''),
+          return [ampel(p),p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:'')+(p.recht?'\n'+p.recht:'')+(p.gps?'\nPosition '+gpsText(p.gps):''),
             p.mangel+(p.betroffene?'\nBetroffene: '+p.betroffene:''),
             p.massnahme+(p.sofort?'\nSofort: '+p.sofort:'')+(p.stoppBegruendung?'\nKein Stopp, weil: '+p.stoppBegruendung:'')+'\nSTOP: '+p.stopArt,
             p.prio,stopp+(p.freigabe?'\nFreigabe: '+p.freigabe:''),p.zustaendig,fmtD(p.termin),p.nk];}),
@@ -8164,7 +8204,7 @@ async function pdfKontrolle(id,mitAnhang){
     else d.text('Keine Mängel festgestellt.');
     const vv=ps.filter(p=>p.status==='Verbesserung');
     if(vv.length){d.titel('Verbesserungsvorschläge ('+vv.length+')');d.text('Kein Mangel, zählt nicht in die Ampel.',{size:8,nach:2});
-      d.tabelle(['Objekt','Beobachtung','Vorschlag','Zuständig','Termin'],vv.map(p=>[p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:''),p.mangel||'–',p.massnahme||'–',p.zustaendig||'–',p.termin?fmtD(p.termin):'–']),[2.6,3.6,3.6,1.6,1.2]);
+      d.tabelle(['Objekt','Beobachtung','Vorschlag','Zuständig','Termin'],vv.map(p=>[p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:'')+(p.gps?'\nPosition '+gpsText(p.gps):''),p.mangel||'–',p.massnahme||'–',p.zustaendig||'–',p.termin?fmtD(p.termin):'–']),[2.6,3.6,3.6,1.6,1.2]);
       for(const p of vv){if(p.fotos&&p.fotos.length){d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
     if(vb.length){d.titel('Positives und Bemerkungen');
       vb.forEach(p=>d.text('• '+p.objekt+(p.bem?' – '+p.bem:''),{size:9,nach:1}));}}
