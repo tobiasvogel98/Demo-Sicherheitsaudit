@@ -176,7 +176,7 @@ table.tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 .step.Grün{border-top-color:var(--ok)}.step.Gelb{border-top-color:var(--warn)}.step.Rot{border-top-color:var(--crit)}.step.Grau{border-top-color:var(--line)}
 .stephead h2{font-size:22px}
 .bereich{border-left:5px solid var(--accent);margin-top:6px}
-.seg button.on.vb{background:var(--ok-soft);color:var(--ok)}
+.seg button.on.vb{background:var(--ok-soft);color:var(--ok)}.seg button.on.verb{background:var(--accent-soft);color:var(--accent)}.pp.verb{border-left-color:var(--accent)}
 .seg button{padding:10px 11px}
 @media (max-width:900px){.seg{flex-wrap:wrap;border-radius:9px}.seg button{flex:1 1 auto}}
 
@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v14</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v15</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5720,7 +5720,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v14';const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v15';const PRUEFSTAND='2026.12'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -5847,7 +5847,7 @@ function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/864e5);}
 
 /* ---------- Fachlogik ---------- */
 function ampel(p){
-  if(p.status==='OK'||p.status==='Vorbildlich')return 'Grün';
+  if(p.status==='OK'||p.status==='Vorbildlich'||p.status==='Verbesserung')return 'Grün';
   if(p.status!=='Mangel')return 'Grau';
   if(p.arbeitsstopp==='Ja'||p.prio==='Kritisch')return 'Rot';
   if(p.prio==='Hoch')return 'Orange';
@@ -5857,17 +5857,20 @@ function ampelGruppe(ps){if(ps.some(p=>ampel(p)==='Rot'))return 'Rot';if(ps.some
 function gesamt(k){if(k.art==='Ereignis')return (k.ereignis&&k.ereignis.schwere.startsWith('Unfall'))?'Rot':'Gelb';return ampelGruppe(DB.punkte.filter(p=>p.kontrolle===k.id));}
 function fristFuer(prio){return addDays(today(),FRIST[prio]??14);}
 function pflichtFehler(p){
-  const e=[];if(p.status!=='Mangel')return e;
+  const e=[];if(p.status==='Verbesserung'){if(!(p.mangel||'').trim())e.push('Beobachtung');return e;}if(p.status!=='Mangel')return e;
   if(!p.mangel)e.push('Mangelbeschreibung');if(!p.prio)e.push('Priorität');if(!p.massnahme)e.push('Massnahme');if(!p.zustaendig)e.push('Zuständig');if(!p.termin)e.push('Termin');
   if(p.prio==='Kritisch'||p.arbeitsstopp==='Ja'){if(!p.sofort)e.push('Sofortmassnahme');if(!(p.fotos&&p.fotos.length))e.push('Foto');if(!p.freigabe)e.push('Freigabe durch');}
   if(p.stoppVorschlag==='Ja'&&p.arbeitsstopp!=='Ja'&&!p.stoppBegruendung)e.push('Begründung, warum kein Arbeitsstopp');
   return e;
 }
+function verbErlaubt(p){return p.stoppVorschlag!=='Ja'&&p.vorlage!=='EREIGNIS'&&p.vorlage!=='MELDUNG';}
+function verbMitMassnahme(p){return p.status==='Verbesserung'&&!!(p.massnahme||'').trim()&&!!(p.zustaendig||'').trim();}
 function syncMassnahme(p){
   const k=DB.kontrollen.find(x=>x.id===p.kontrolle);let m=DB.massnahmen.find(m=>m.punkt===p.id);
-  if(p.status==='Mangel'){
+  if(p.status==='Mangel'||verbMitMassnahme(p)){
     if(!m){m={id:uid(),punkt:p.id,status:'Offen',nkStatus:'',nkDatum:'',nkDurch:'',erledigt:'',fotosNach:[],wirksam:''};DB.massnahmen.push(m);}
     Object.assign(m,{baustelle:k.baustelle,kontrollart:k.art,kategorie:p.objektgruppe,objekt:p.objekt,regel:p.regel,recht:p.recht,mangel:p.mangel,massnahme:p.massnahme,sofort:p.sofort,prio:p.prio,arbeitsstopp:p.arbeitsstopp,zustaendig:p.zustaendig,betroffene:p.betroffene,termin:p.termin,nk:p.nk,stop:p.stopArt,erstellt:m.erstellt||new Date().toISOString(),stoppSeit:p.arbeitsstopp==='Ja'?(m.stoppSeit||new Date().toISOString()):'',wiederaufnahmeAm:p.wiederaufnahmeAm||m.wiederaufnahmeAm||'',wiederaufnahmeDurch:p.wiederaufnahmeDurch||m.wiederaufnahmeDurch||''});
+    if(p.status==='Verbesserung'){m.prio='Niedrig';m.arbeitsstopp='Nein';m.nk='Nein';m.herkunft='Verbesserung';m.termin=p.termin||addDays(today(),30);m.stoppSeit='';}else delete m.herkunft;
   }else if(m&&m.status==='Offen'){DB.massnahmen=DB.massnahmen.filter(x=>x!==m);}
 }
 function ueberfaellig(m){return m.status!=='Erledigt'&&m.termin&&m.termin<today();}
@@ -6009,12 +6012,12 @@ const SOLLBILD={
    <rect x="110" y="74" width="110" height="26" rx="6" fill="#2E8B57"/><text x="120" y="92" font-size="11" fill="#fff">Sammelplatz</text>
    <text x="20" y="124" font-size="10" fill="#222">Notfallblatt ausgehängt</text><text x="20" y="140" font-size="10" fill="#222">Zufahrt frei · Nothelfer bekannt</text></svg>`
 };
-function begruendungKarte(p,ro){const b=begruendungFuer(p);const svg=sollbildFuer(p);
+function begruendungKarte(p,ro,verb){const b=begruendungFuer(p);const svg=sollbildFuer(p);
   const vs=vorschlaegeFuer(p);
   return `<div class="warum ${p.arbeitsstopp==='Ja'?'stoppw':''}"><div class="wtext"><span class="pill n">Betrifft: ${esc(b.t)}</span><br><b>${p.arbeitsstopp==='Ja'?'Warum hier die Arbeit stoppt':'Warum das gefährlich ist'}</b><p>${esc(b.warum)}</p>
     <div class="small muted">${p.soll?'Soll: '+esc(p.soll):''}${p.recht?' · '+esc(p.recht):''}</div></div>
     <button class="wbild" type="button" onclick="sollUmschalten(this)" aria-label="Sollzustand anzeigen">${svg}<span class="wcap">${esc(b.soll)}</span><span class="wtip">Antippen: Sollzustand</span></button></div>
-    ${ro?'':`<div class="vorschl"><span class="small" style="font-weight:600;color:var(--ink2)">Häufige Massnahmen – antippen zum Übernehmen</span><div class="row">${vs.map((t,i)=>`<button class="btn sm" type="button" onclick="vorschlagNehmen('${p.id}',${i})">＋ ${esc(t)}</button>`).join('')}</div></div>`}`;}
+    ${ro?'':`<div class="vorschl"><span class="small" style="font-weight:600;color:var(--ink2)">${verb?'Häufige Verbesserungen, antippen zum Übernehmen':'Häufige Massnahmen – antippen zum Übernehmen'}</span><div class="row">${vs.map((t,i)=>`<button class="btn sm" type="button" onclick="vorschlagNehmen('${p.id}',${i})">＋ ${esc(t)}</button>`).join('')}</div></div>`}`;}
 
 
 /* ===== Begründung je Thema statt je Regel (Korrektur 20.11.2026) =====
@@ -6536,7 +6539,7 @@ async function pdfInstruktion(id){
 ARTEN.Gefahrenermittlung='Gefahrenermittlung vor Baubeginn';ARTK.Gefahrenermittlung='Gefahrenermittlung';
 function statusKnoepfe(k){return k&&k.art==='Gefahrenermittlung'
   ?[['OK','geklärt','ok'],['Mangel','Massnahme nötig','mangel'],['Nicht geprüft','noch offen','np'],['Nicht relevant','betrifft nicht','nr']]
-  :[['OK','OK','ok'],['Vorbildlich','★ vorbildlich','vb'],['Mangel','Mangel','mangel'],['Nicht geprüft','noch offen','np'],['Nicht relevant','nicht relevant','nr']];}
+  :[['OK','OK','ok'],['Vorbildlich','★ vorbildlich','vb'],['Verbesserung','Verbesserung','verb'],['Mangel','Mangel','mangel'],['Nicht geprüft','noch offen','np'],['Nicht relevant','nicht relevant','nr']];}
 function geStand(bid){const ks=DB.kontrollen.filter(k=>k.baustelle===bid&&k.art==='Gefahrenermittlung').sort((a,b)=>b.datum.localeCompare(a.datum));
   const fertig=ks.find(k=>k.abgeschlossen);const offen=ks.find(k=>!k.abgeschlossen);return {fertig,offen};}
 function geKarte(b){const st=geStand(b.id);const k=st.fertig;const ps=k?DB.punkte.filter(p=>p.kontrolle===k.id):[];
@@ -6743,7 +6746,7 @@ function startKontrolle(){
   if(art==='Geraetepruefung'){const m=DB.maschinen.find(x=>x.id===k.maschine);vorl=vorl.filter(p=>p.Objektgruppe===m.typ);}
   if(art==='Audit Tiefbau'){const sel=[...document.querySelectorAll('#f_themen input:checked')].map(i=>i.value);if(sel.length)vorl=vorl.filter(p=>sel.includes(p.Objektgruppe));}
   const umfEl=document.querySelector('input[name=f_umf]:checked');k.umfang=(art==='Rundgang'&&umfEl)?umfEl.value:'kompakt';
-  DB.kontrollen.push(k);
+  k.pruefstand=k.pruefstand||PRUEFSTAND;DB.kontrollen.push(k);
   vorl.forEach(v=>DB.punkte.push({id:uid(),kontrolle:k.id,vorlage:v.ID,objektgruppe:v.Objektgruppe,objekt:v.Objekt,soll:v.KurzSoll,frage:v.Prueffrage,risikotyp:v.Risikotyp,regel:v.Regel,recht:v.Recht,prioStd:v.Prioritaet,stoppVorschlag:v.Arbeitsstopp,stopArt:v.STOP,status:'Nicht geprüft',prio:v.Prioritaet,arbeitsstopp:'Nein',mangel:'',sofort:'',massnahme:'',betroffene:'',zustaendig:'',termin:'',terminAuto:true,nk:v.Arbeitsstopp==='Ja'?'Ja':'Nein',fotos:[],freigabe:'',stoppBegruendung:'',bem:'',wiederaufnahmeAm:'',wiederaufnahmeDurch:''}));
   if(art==='Tagescheck'){
     [...document.querySelectorAll('.m_sel:checked')].map(i=>i.value).forEach(mid=>{
@@ -6869,9 +6872,9 @@ function ppCard(p,ro,k){
   const wdh=k?wiederholung(k,p):0;
   const bst=k?bs(k.baustelle):{};
   const vorschlag=[bst.polier,bst.bauleiter].filter(Boolean);
-  return `<div class="pp ${a}" id="pp_${p.id}">
+  return `<div class="pp ${a}${p.status==='Verbesserung'?' verb':''}" id="pp_${p.id}">
     <div class="q">${esc(p.frage)}</div>
-    <div class="seg">${statusKnoepfe(k).map(([s,l,c])=>`<button class="${p.status===s?'on '+c:''}" ${ro?'disabled':''} onclick="setP('${p.id}','status','${s}')">${l}</button>`).join('')}</div>
+    <div class="seg">${statusKnoepfe(k).filter(x=>x[0]!=='Verbesserung'||p.status==='Verbesserung'||verbErlaubt(p)).map(([s,l,c])=>`<button class="${p.status===s?'on '+c:''}" ${ro?'disabled':''} onclick="setP('${p.id}','status','${s}')">${l}</button>`).join('')}</div>
     <button class="ppmehr" onclick="this.parentNode.classList.toggle('offen')">Was gilt hier? ${esc(p.objekt)}${wdh?' · '+wdh+'× früher bemängelt':''}</button>
     <div class="ppinfo"><div class="soll">Soll: ${esc(p.soll)}${p.recht?` <span class="muted">· ${esc(p.recht)}</span>`:''}</div>
       <div class="meta"><span class="pill n">${esc(p.objektgruppe)}</span>${p.regel?`<span class="pill b">Regel ${p.regel}</span>`:''}<span class="pill ${p.prioStd==='Kritisch'?'r':p.prioStd==='Hoch'?'o':'y'}">Std. ${esc(p.prioStd)}</span>${p.stoppVorschlag==='Ja'?'<span class="pill r">Arbeitsstopp-Vorschlag</span>':''}<span class="pill n">STOP: ${esc(p.stopArt)}</span>${wdh?`<span class="pill o">Wiederholung: ${wdh}× auf dieser Baustelle</span>`:''}</div></div>
@@ -6900,19 +6903,44 @@ function ppCard(p,ro,k){
         <label class="f full"><span>Bemerkung</span><input ${ro?'disabled':''} value="${esc(p.bem)}" onchange="setP('${p.id}','bem',this.value)"></label>
       </div></details>
       ${err.length?`<p class="small crit-c mt">Fehlt noch: ${err.join(', ')}</p>`:''}
-    </div>`:(p.status==='OK'||p.status==='Nicht relevant'||p.status==='Vorbildlich')&&!ro?`<div class="row mt"><input class="small" style="flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 2px" placeholder="${p.status==='Vorbildlich'?'Was ist vorbildlich gelöst? (kommt in den Bericht)':'Bemerkung (optional)'}" value="${esc(p.bem)}" onchange="setP('${p.id}','bem',this.value)"></div>`:''}
+    </div>`:p.status==='Verbesserung'?verbDetail(p,ro,vorschlag):(p.status==='OK'||p.status==='Nicht relevant'||p.status==='Vorbildlich')&&!ro?`<div class="row mt"><input class="small" style="flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 2px" placeholder="${p.status==='Vorbildlich'?'Was ist vorbildlich gelöst? (kommt in den Bericht)':'Bemerkung (optional)'}" value="${esc(p.bem)}" onchange="setP('${p.id}','bem',this.value)"></div>`:''}
   </div>`;
 }
+function verbDetail(p,ro,vorschlag){const dis=ro?'disabled':'';const fehlt=!(p.mangel||'').trim();
+  return `<div class="detail">
+    ${begruendungKarte(p,ro,true)}
+    <div class="fotoreihe">${ro?'':`<label class="btn">Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden onchange="addFoto('${p.id}',this)"></label>`}<span class="small muted">Foto freiwillig.</span></div>
+    <div class="photos">${(p.fotos||[]).map((f,i)=>`<div class="ph"><img src="${f}" alt="Foto ${i+1}">${ro?'':`<button onclick="delFoto('${p.id}',${i})">×</button>`}</div>`).join('')}</div>
+    <div class="form">
+      <label class="f req full"><span>Was ist beobachtet worden?</span><textarea ${dis} onchange="setP('${p.id}','mangel',this.value);render()">${esc(p.mangel)}</textarea></label>
+      <label class="f full"><span>Vorschlag <span class="muted" style="font-weight:400">(freiwillig)</span></span><textarea ${dis} onchange="setP('${p.id}','massnahme',this.value)">${esc(p.massnahme)}</textarea></label>
+      <label class="f"><span>Wer kümmert sich? <span class="muted" style="font-weight:400">(freiwillig)</span></span><input ${dis} list="dlPers" value="${esc(p.zustaendig)}" onchange="setP('${p.id}','zustaendig',this.value);render()">
+        ${ro||!vorschlag.length?'':`<div class="row" style="margin-top:4px">${vorschlag.map(v=>`<button class="btn sm" onclick="setP('${p.id}','zustaendig','${esc(v).replace(/'/g,"&#39;")}');render()">${esc(v)}</button>`).join('')}</div>`}</label>
+      <label class="f"><span>Bis wann? <span class="muted" style="font-weight:400">(freiwillig)</span></span><input type="date" ${dis} value="${esc(p.termin)}" onchange="setP('${p.id}','termin',this.value)"></label>
+    </div>
+    <p class="small muted mt">Zählt nicht als Mangel, die Ampel bleibt grün. ${verbMitMassnahme(p)?'Mit Vorschlag und Zuständigem steht sie unter «Massnahmen» (Priorität Niedrig).':'Mit Vorschlag und Zuständigem erscheint sie zusätzlich unter «Massnahmen».'}</p>
+    ${fehlt?'<p class="small crit-c">Fehlt noch: Beobachtung</p>':''}
+  </div>`;}
+async function hochstufen(id){const p=DB.punkte.find(x=>x.id===id);if(!p)return;const k=DB.kontrollen.find(x=>x.id===p.kontrolle);
+  if(!await frage('Als Mangel übernehmen?','«'+p.objekt+'» wird vom Verbesserungsvorschlag zum Mangel. Die Ampel der Kontrolle wird neu berechnet, die Massnahme steht danach unter «Massnahmen».','Als Mangel übernehmen'))return;
+  const wer=localStorage.getItem('sademo_user')||rolle();const b=bs(k.baustelle)||{};
+  p.status='Mangel';p.prio=p.prioStd==='Kritisch'?'Hoch':(p.prioStd||'Mittel');p.arbeitsstopp='Nein';
+  if(!(p.massnahme||'').trim())p.massnahme='Vorschlag aus der Verbesserung umsetzen';
+  if(!(p.zustaendig||'').trim())p.zustaendig=b.polier||b.bauleiter||wer;
+  if(p.terminAuto||!p.termin){p.termin=fristFuer(p.prio);p.terminAuto=true;}
+  p.bem=((p.bem||'')+(p.bem?' · ':'')+'Von Verbesserung zum Mangel hochgestuft durch '+wer+' am '+fmtD(today())).trim();
+  syncMassnahme(p);if(k.abgeschlossen)k.gesamt=gesamt(k);save();render();toast('Als Mangel übernommen.');}
 function setP(id,f,v){
   const p=DB.punkte.find(x=>x.id===id);p[f]=v;
   if(f==='status'&&v==='Mangel'){if(p.stoppVorschlag==='Ja'&&!p._touched)p.arbeitsstopp='Ja';p._touched=true;if(p.terminAuto||!p.termin){p.termin=fristFuer(p.prio);p.terminAuto=true;}}
+  if(f==='status'&&v==='Verbesserung'){p.arbeitsstopp='Nein';if(p.terminAuto)p.termin='';}
   if(f==='prio'&&p.terminAuto){p.termin=fristFuer(v);}
   if(f==='termin'){p.terminAuto=false;}
   if(f==='arbeitsstopp'&&v==='Ja'&&p.terminAuto){p.termin=today();}
   syncMassnahme(p);save();
   const el=document.getElementById('pp_'+id);
   if(el&&['status','prio','arbeitsstopp','stoppBegruendung','termin'].includes(f)){render();const n=document.getElementById('pp_'+id);if(n&&f==='status')n.scrollIntoView({block:'nearest'});}
-  else if(el){el.className='pp '+ampel(p);}
+  else if(el){el.className='pp '+ampel(p)+(p.status==='Verbesserung'?' verb':'');}
 }
 function shrink(file,cb){const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.7));};img.src=url;}
 function addFoto(id,inp){const f=inp.files[0];if(!f)return;shrink(f,d=>{const p=DB.punkte.find(x=>x.id===id);p.fotos=p.fotos||[];p.fotos.push(d);save();render();});}
@@ -6923,6 +6951,7 @@ function fazitVorschlag(k,ps){const mg=ps.filter(p=>p.status==='Mangel'),np=ps.f
   if(!mg.length)z.push(ge?(np?'Geklärt, keine Massnahmen nötig.':'Alles geklärt, keine Massnahmen nötig.'):(np?'Alle geprüften Punkte in Ordnung.':'Alles geprüft und in Ordnung.'));
   else{const st=mg.filter(p=>p.arbeitsstopp==='Ja').length;z.push(ge?mg.length+(mg.length===1?' Massnahme':' Massnahmen')+' vor Baubeginn festgelegt:':mg.length+(mg.length===1?' Mangel':' Mängel')+(st?', davon '+st+' mit Arbeitsstopp':'')+':');
     mg.forEach(p=>z.push('• '+p.objekt+(p.mangel?': '+p.mangel.slice(0,90):'')+(p.massnahme?' → '+p.massnahme.split('\n')[0].slice(0,70):'')+(p.zustaendig?' ('+p.zustaendig+(p.termin?', bis '+fmtD(p.termin):'')+')':'')));}
+  const vv=ps.filter(p=>p.status==='Verbesserung');if(vv.length&&!mg.length)z[0]=z[0].replace('und in Ordnung','keine Mängel').replace('in Ordnung','ohne Mängel');if(vv.length){z.push(vv.length+(vv.length===1?' Verbesserungsvorschlag:':' Verbesserungsvorschläge:'));vv.forEach(p=>z.push('• '+p.objekt+(p.mangel?': '+p.mangel.slice(0,90):'')+(p.massnahme?' → '+p.massnahme.split('\n')[0].slice(0,70):'')));}
   vb.slice(0,3).forEach(p=>z.push('• Lob: '+p.objekt+(p.bem?' – '+p.bem.slice(0,70):'')));
   if(np)z.push(np+(np===1?' Punkt':' Punkte')+' nicht geprüft.');
   return z.join('\n');}
@@ -6931,10 +6960,11 @@ S.abschluss=()=>{
   const ausNotizen=[...new Set(Object.values(k.bereich||{}).map(v=>(v&&v.mit)||'').join(',').split(',').map(x=>x.trim()).filter(Boolean))];
   if(!k.teilnehmer&&(ausNotizen.length||k.begleit))k.teilnehmer=[...new Set([k.begleit,...ausNotizen].filter(Boolean))].join(', ');
   const themen=mg.slice(0,5).map(p=>'• '+p.objekt+': '+p.mangel.slice(0,90));
+  themen.push(...ps.filter(p=>p.status==='Verbesserung').slice(0,3).map(p=>'• Verbesserung: '+p.objekt+(p.mangel?': '+p.mangel.slice(0,80):'')));
   const vb2=ps.filter(p=>p.status==='Vorbildlich').slice(0,3).map(p=>'• Lob: '+p.objekt+(p.bem?' – '+p.bem.slice(0,70):''));
   if(!k.fazit)k.fazit=fazitVorschlag(k,ps);
   return `<div class="head"><div><div class="eyebrow">${esc(k.nr)} · Abschluss</div><h1>${esc(ARTEN[k.art])} abschliessen</h1></div></div>
-  <div class="card"><div class="grid g3 mb"><div class="kpi ok"><b>${ps.filter(p=>p.status==='OK').length}</b><span>OK</span></div><div class="kpi ok"><b>${ps.filter(p=>p.status==='Vorbildlich').length}</b><span>Vorbildlich</span></div><div class="kpi crit"><b>${mg.length}</b><span>Mängel</span></div><div class="kpi crit"><b>${mg.filter(p=>p.arbeitsstopp==='Ja').length}</b><span>Arbeitsstopps</span></div><div class="kpi"><b>${ps.filter(p=>p.status==='Nicht geprüft').length}</b><span>Nicht geprüft</span></div></div>
+  <div class="card"><div class="grid g3 mb"><div class="kpi ok"><b>${ps.filter(p=>p.status==='OK').length}</b><span>OK</span></div><div class="kpi ok"><b>${ps.filter(p=>p.status==='Vorbildlich').length}</b><span>Vorbildlich</span></div><div class="kpi acc"><b>${ps.filter(p=>p.status==='Verbesserung').length}</b><span>Verbesserungen</span></div><div class="kpi crit"><b>${mg.length}</b><span>Mängel</span></div><div class="kpi crit"><b>${mg.filter(p=>p.arbeitsstopp==='Ja').length}</b><span>Arbeitsstopps</span></div><div class="kpi"><b>${ps.filter(p=>p.status==='Nicht geprüft').length}</b><span>Nicht geprüft</span></div></div>
   <div class="form">
     <label class="f full"><span>Kurzfazit <span class="muted" style="font-weight:400">(automatisch erstellt, frei bearbeitbar)</span></span><textarea id="a_fazit" rows="5" oninput="(DB.kontrollen.find(x=>x.id==='${k.id}')||{}).fazit=this.value;save()">${esc(k.fazit)}</textarea></label>
     <label class="f"><span>Gesamtbewertung (automatisch)</span><div class="row" style="min-height:44px"><span class="dot ${gesamt(k)}"></span> ${gesamt(k)}</div></label>
@@ -6985,7 +7015,7 @@ function saveEreignis(){
   const g=id=>document.getElementById(id).value;if(!g('e_herg')||!g('e_sofort')||!g('e_pr')){toast('Hergang, Sofortmassnahme und Melder sind Pflicht.');return;}
   DB.seq++;const k={id:uid(),nr:`E-${new Date().getFullYear()}-${String(DB.seq).padStart(4,'0')}`,art:'Ereignis',baustelle:g('e_bs'),datum:g('e_dt'),pruefer:g('e_pr'),zone:g('e_ort'),wetter:'',abgeschlossen:true,abgeschlossenAm:new Date().toISOString(),fazit:'',mode:'list',bereich:{},
     ereignis:{schwere:g('e_art'),personen:g('e_pers'),hergang:g('e_herg'),regel:+g('e_regel'),ursachen:[...document.querySelectorAll('.e_urs:checked')].map(i=>i.value),sofort:g('e_sofort'),massnahme:g('e_mass'),zust:g('e_zust'),prio:g('e_prio'),suva:g('e_suva'),fotos:[]}};
-  const fin=()=>{DB.kontrollen.push(k);k.gesamt=gesamt(k);const e=k.ereignis;
+  const fin=()=>{k.pruefstand=k.pruefstand||PRUEFSTAND;DB.kontrollen.push(k);k.gesamt=gesamt(k);const e=k.ereignis;
     const p={id:uid(),kontrolle:k.id,vorlage:'EREIGNIS',objektgruppe:'Ereignis: '+e.schwere,objekt:e.schwere,soll:'Kein Ereignis',frage:e.hergang,regel:e.regel,recht:'VUV Art. 6; UVG Art. 45 (Unfallmeldung)',prioStd:e.prio,stoppVorschlag:'Nein',stopArt:'O',status:'Mangel',prio:e.prio,arbeitsstopp:e.schwere.startsWith('Unfall')?'Ja':'Nein',mangel:e.hergang+(e.ursachen.length?' · Ursachen: '+e.ursachen.join(', '):''),sofort:e.sofort,massnahme:e.massnahme||'Ursachenanalyse und Instruktion',betroffene:e.personen,zustaendig:e.zust||k.pruefer,termin:fristFuer(e.prio),terminAuto:true,nk:'Ja',fotos:e.fotos,freigabe:k.pruefer,stoppBegruendung:'',bem:'',wiederaufnahmeAm:'',wiederaufnahmeDurch:''};
     DB.punkte.push(p);syncMassnahme(p);save();toast('Ereignis erfasst – Massnahme angelegt.');go('bericht',{id:k.id});};
   const f=document.getElementById('e_foto').files[0];if(f)shrink(f,d=>{k.ereignis.fotos.push(d);fin();});else fin();
@@ -7001,22 +7031,26 @@ S.bericht=()=>{
   <div class="report" id="report">
     <div class="hdr"><div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#555">Sicherheitsaudit Grossbaustelle Tiefbau${b.charta==='Ja'?' · Sicherheits-Charta unterzeichnet':''}</div><h1>${esc(ARTEN[k.art])} – ${esc(b.name)}</h1><div>${esc(k.nr)} · ${fmtDT(k.datum)}</div></div>
     <div style="text-align:right"><div style="font-size:11px;color:#555">Gesamtbewertung</div><div style="font-size:20px;font-weight:700"><span class="a ${k.gesamt||gesamt(k)}"></span>${k.gesamt||gesamt(k)}</div>${k.abgeschlossen?'':'<div style="color:#C4302B;font-weight:700">ENTWURF – nicht abgeschlossen</div>'}</div></div>
-    <div class="kv"><div><span>Projekt-Nr.</span>${esc(b.nr)}</div><div><span>Ort</span>${esc(b.ort)}</div><div><span>Bereich/Zone</span>${esc(k.zone||'–')}</div><div><span>Prüfer/in</span>${esc(k.pruefer)}</div><div><span>Begleitperson</span>${esc(k.begleit||'–')}</div><div><span>Wetter</span>${esc(k.wetter||'–')}</div>${m?`<div><span>Maschine</span>${esc(m.name)} (${esc(m.inv)})</div><div><span>Typ</span>${esc(m.typ)}</div><div><span>Bediener/in</span>${bed?esc(bed.name)+' · '+esc((bed.ausweise||[]).join(', ')||'keine Ausweise hinterlegt'):'–'}</div>`:''}${e?'':`<div><span>Sicherheitsgespräch</span>${esc(k.gespraech)}</div><div><span>Teilnehmende</span>${esc(k.teilnehmer||'–')}</div><div><span>Geprüft</span>${ps.filter(p=>p.status!=='Nicht geprüft').length} von ${ps.length}</div><div><span>Mängel</span>${mg.length} (${mg.filter(p=>p.prio==='Kritisch').length} kritisch)</div><div><span>Vorbildlich</span>${vb.length}</div>`}${b.sige&&b.sige.datum?`<div><span>SiGe-Konzept</span>Stand ${fmtD(b.sige.datum)}${b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):''}</div>`:''}</div>
+    <div class="kv"><div><span>Projekt-Nr.</span>${esc(b.nr)}</div><div><span>Ort</span>${esc(b.ort)}</div><div><span>Bereich/Zone</span>${esc(k.zone||'–')}</div><div><span>Prüfer/in</span>${esc(k.pruefer)}</div><div><span>Begleitperson</span>${esc(k.begleit||'–')}</div><div><span>Wetter</span>${esc(k.wetter||'–')}</div><div><span>Prüfpunkte-Stand</span>${esc(k.pruefstand||'vor '+PRUEFSTAND)}</div>${m?`<div><span>Maschine</span>${esc(m.name)} (${esc(m.inv)})</div><div><span>Typ</span>${esc(m.typ)}</div><div><span>Bediener/in</span>${bed?esc(bed.name)+' · '+esc((bed.ausweise||[]).join(', ')||'keine Ausweise hinterlegt'):'–'}</div>`:''}${e?'':`<div><span>Sicherheitsgespräch</span>${esc(k.gespraech)}</div><div><span>Teilnehmende</span>${esc(k.teilnehmer||'–')}</div><div><span>Geprüft</span>${ps.filter(p=>p.status!=='Nicht geprüft').length} von ${ps.length}</div><div><span>Mängel</span>${mg.length} (${mg.filter(p=>p.prio==='Kritisch').length} kritisch)</div><div><span>Vorbildlich</span>${vb.length}</div>`}${b.sige&&b.sige.datum?`<div><span>SiGe-Konzept</span>Stand ${fmtD(b.sige.datum)}${b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):''}</div>`:''}</div>
     ${stops.length?`<div class="stopbox">ARBEITSSTOPP (${stops.length}): ${stops.map(p=>esc(p.objekt)).join(' · ')}</div>`:''}
     ${e?`<h2>Ereignis</h2><div class="kv"><div><span>Art</span>${esc(e.schwere)}</div><div><span>Betroffene</span>${esc(e.personen||'–')}</div><div><span>Regel</span>${e.regel?e.regel+' – '+esc(REG[String(e.regel)]):'–'}</div><div><span>Ursachen</span>${esc(e.ursachen.join(', ')||'–')}</div><div><span>Suva-Meldung</span>${esc(e.suva)}</div></div><p><b>Hergang:</b> ${esc(e.hergang)}</p><p><b>Sofortmassnahme:</b> ${esc(e.sofort)}</p><p><b>Massnahme gegen Wiederholung:</b> ${esc(e.massnahme||'–')} · Zuständig ${esc(e.zust||k.pruefer)} · Priorität ${esc(e.prio)} · Termin ${fmtD(fristFuer(e.prio))}</p>${e.fotos.map(f=>`<img class="p" src="${f}" alt="">`).join('')}`:''}
     ${k.fazit?`<h2>Kurzfazit</h2><p>${esc(k.fazit)}</p>`:''}
     ${!e&&istRegelGruppiert(k)?`<h2>Bereichsbewertung${k.umfang==='voll'?' – Regeln, Maschinen und Anschlagmittel':' entlang der 10 lebenswichtigen Regeln'}</h2><table><thead><tr><th style="width:28px"></th><th>Bereich</th><th>Geprüft</th><th>Mängel</th><th>Bewertung</th><th>Beurteilung / besprochen mit</th></tr></thead><tbody>${gs.map(g=>{const br=k.bereich[g.key]||{};return `<tr><td><span class="a ${ampelGruppe(g.punkte)}"></span></td><td>${esc(g.titel)}</td><td>${g.punkte.filter(p=>p.status!=='Nicht geprüft').length}/${g.punkte.length}</td><td>${g.punkte.filter(p=>p.status==='Mangel').length}</td><td>${esc(br.note||'–')}</td><td>${esc(br.text||'')}${br.mit?` <small>(mit ${esc(br.mit)})</small>`:''}</td></tr>`;}).join('')}</tbody></table>`:''}
     ${e?'':`<h2>Mängel und Massnahmen</h2>
     ${mg.length?`<table><thead><tr><th>Ampel</th><th>Objekt / Regel</th><th>Mangel</th><th>Massnahme / Sofortmassnahme</th><th>Prio</th><th>Stopp</th><th>Zuständig</th><th>Termin</th><th>WK</th></tr></thead><tbody>${mg.map(p=>`<tr><td><span class="a ${ampel(p)}"></span>${ampel(p)}</td><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}<br>${esc(p.recht||'')}</small></td><td>${esc(p.mangel)}${p.betroffene?`<br><small>Betroffene: ${esc(p.betroffene)}</small>`:''}</td><td>${esc(p.massnahme)}${p.sofort?`<br><b>Sofort:</b> ${esc(p.sofort)}`:''}${p.stoppBegruendung?`<br><small>Kein Stopp, weil: ${esc(p.stoppBegruendung)}</small>`:''}<br><small>STOP: ${esc(p.stopArt)}</small></td><td>${esc(p.prio)}</td><td>${esc(p.arbeitsstopp)}${p.freigabe?`<br><small>Freigabe: ${esc(p.freigabe)}</small>`:''}${p.arbeitsstopp==='Ja'?`<br><small>${stoppDauer(p)}</small>`:''}</td><td>${esc(p.zustaendig)}</td><td>${fmtD(p.termin)}</td><td>${esc(p.nk)}</td></tr>${p.fotos&&p.fotos.length?`<tr><td colspan="9">${p.fotos.map(f=>`<img class="p" src="${f}" alt="">`).join('')}</td></tr>`:''}`).join('')}</tbody></table>`:'<p>Keine Mängel festgestellt.</p>'}
+    ${e?'':verbBerichtHtml(ps)}
     ${vb.length?`<h2>Positivbefunde</h2><ul>${vb.map(p=>`<li><b>${esc(p.objekt)}</b>${p.bem?' – '+esc(p.bem):''}</li>`).join('')}</ul>`:''}
     <h2>Alle Prüfpunkte</h2>
     <table><thead><tr><th style="width:28px"></th><th>Bereich</th><th>Objekt</th><th>Prüffrage</th><th>Grundlage</th><th>Status</th><th>Bemerkung</th></tr></thead><tbody>${gs.flatMap(g=>g.punkte.map(p=>`<tr><td><span class="a ${ampel(p)}"></span></td><td>${esc(g.titel.replace(/ – .*/,''))}</td><td>${esc(p.objekt)}</td><td>${esc(p.frage)}</td><td><small>${esc(p.recht||'')}</small></td><td>${esc(p.status)}</td><td>${esc(p.bem)}</td></tr>`)).join('')}</tbody></table>`}
     <h2>Bestätigung</h2>
     <div style="display:flex;gap:40px;margin-top:8px"><div><div>Prüfer/in: ${esc(k.pruefer)}</div>${k.sig?`<img class="sigimg" src="${k.sig}" alt="Unterschrift">`:'<div style="height:60px;border-bottom:1px solid #111;width:240px"></div>'}<div style="font-size:11px;color:#555">${k.abgeschlossenAm?'Abgeschlossen am '+fmtDT(k.abgeschlossenAm):'Unterschrift'}</div></div><div><div>Polier / Bauführer (Kenntnisnahme)</div><div style="height:80px;border-bottom:1px solid #111;width:240px"></div></div></div>
-    <div class="foot">Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten (Gräben/Baugruben, Baumaschinen, Elektrizität, Krane, Anschlagmittel, Gerüste, Schächte) · BauAV (SR 832.311.141) · VUV · EKAS 6508. Ampel: OK/vorbildlich = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. STOPP bei Gefahr – Gefahr beheben – weiterarbeiten. WK = Wirksamkeitskontrolle. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.</div>
+    <div class="foot">Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten (Gräben/Baugruben, Baumaschinen, Elektrizität, Krane, Anschlagmittel, Gerüste, Schächte) · BauAV (SR 832.311.141) · VUV · EKAS 6508. Ampel: OK/vorbildlich/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. STOPP bei Gefahr – Gefahr beheben – weiterarbeiten. WK = Wirksamkeitskontrolle. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.</div>
   </div>`;
 };
 
+function verbBerichtHtml(ps){const vv=ps.filter(p=>p.status==='Verbesserung');if(!vv.length)return '';const darf=rolle()!=='Polier';
+  return `<h2>Verbesserungsvorschläge (${vv.length})</h2><p style="font-size:11px;color:#555;margin:0 0 6px">Kein Mangel, zählt nicht in die Ampel.${darf?' Bauführer und SiBe können einen Vorschlag zum Mangel hochstufen.':''}</p>
+  <table><thead><tr><th>Objekt / Regel</th><th>Beobachtung</th><th>Vorschlag</th><th>Zuständig</th><th>Termin</th>${darf?'<th class="noprint"></th>':''}</tr></thead><tbody>${vv.map(p=>`<tr><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}</small></td><td>${esc(p.mangel||'–')}</td><td>${esc(p.massnahme||'–')}</td><td>${esc(p.zustaendig||'–')}</td><td>${p.termin?fmtD(p.termin):'–'}</td>${darf?`<td class="noprint"><button class="btn sm" onclick="hochstufen('${p.id}')">Zum Mangel hochstufen</button></td>`:''}</tr>`).join('')}</tbody></table>`;}
 /* ---------- Massnahmen ---------- */
 S.massnahmen=()=>{
   const f=route.f||'offen';const flt=route.flt||{};let ms=DB.massnahmen.slice();
@@ -7187,7 +7221,7 @@ function demoLaden(){
   const mWalze=M('Grabenwalze Ammann ARR 1575','WA-031','Walze / Verdichter','Ammann','Einsatzbereit',d(-90),d(90),'');
   const mLKW=M('LKW-Ladekran MAN TGS 26.440','KR-008','Kran / LKW-Ladekran','MAN / Hiab','Einsatzbereit',d(-15),d(350),'Kranbuch im Fahrzeug');
   const mSaege=M('Fugenschneider Husqvarna FS 400','KG-055','Kleingerät Motorgerät','Husqvarna','Gesperrt',d(-120),d(60),'gesperrt nach Geräteprüfung – Schutzhaube defekt');
-  const K=(o)=>{DB.seq++;const k=Object.assign({id:uid(),nr:`K-${new Date().getFullYear()}-${String(DB.seq).padStart(4,'0')}`,baustelle:b.id,begleit:'',zone:'',wetter:'Trocken',maschine:'',bediener:'',fazit:'',gespraech:'Nein',teilnehmer:'',abgeschlossen:true,sig:'',mode:'list',step:0,bereich:{}},o);k.abgeschlossenAm=k.abgeschlossenAm||new Date(k.datum).toISOString();DB.kontrollen.push(k);return k;};
+  const K=(o)=>{DB.seq++;const k=Object.assign({id:uid(),nr:`K-${new Date().getFullYear()}-${String(DB.seq).padStart(4,'0')}`,baustelle:b.id,begleit:'',zone:'',wetter:'Trocken',maschine:'',bediener:'',fazit:'',gespraech:'Nein',teilnehmer:'',abgeschlossen:true,sig:'',mode:'list',step:0,bereich:{}},o);k.abgeschlossenAm=k.abgeschlossenAm||new Date(k.datum).toISOString();k.pruefstand=k.pruefstand||PRUEFSTAND;DB.kontrollen.push(k);return k;};
   const finish=(k)=>{k.gesamt=gesamt(k);};
   /* 1) Rundgang Bauführer vor 6 Tagen – mit 3 Mängeln */
   const r1=K({art:'Rundgang',datum:dt(-6,9),pruefer:'Huber Beat',begleit:'Meier Urs',zone:'Graben Abschnitt 3 (Bahnhofstrasse 40–72)',wetter:'Regen',gespraech:'Ja',teilnehmer:'Meier Urs, Rossi Marco, Demir Ayhan',mode:'steps',fazit:'Graben nach Regen teilweise unterspült, Spriessung im Abschnitt 3 nachgerüstet. Leitungsauskunft vollständig, Signalisation am Knoten Guyer-Zeller-Strasse nicht plangemäss. Gute Ordnung auf dem Installationsplatz.'});
@@ -7442,7 +7476,7 @@ function mdUebernehmen(id){
   const zust=document.getElementById('md_z_'+id).value.trim();const mass=document.getElementById('md_m_'+id).value.trim();
   if(!mass||!zust){toast('Massnahme und Zuständiger sind nötig.');return;}
   DB.seq++;const k={id:uid(),nr:`M-${new Date().getFullYear()}-${String(DB.seq).padStart(4,'0')}`,art:'Meldung',baustelle:m.baustelle,datum:m.eingang.slice(0,16),pruefer:(DB.cfg.sibeName||localStorage.getItem('sademo_user')||'SiBe'),begleit:m.melder||'',zone:m.ort,wetter:'',maschine:'',bediener:'',fazit:'Meldung aus der Belegschaft (QR-Meldung), übernommen und beurteilt.',gespraech:'Nein',teilnehmer:'',abgeschlossen:true,abgeschlossenAm:new Date().toISOString(),sig:'',mode:'list',step:0,bereich:{},meldung:m.id};
-  DB.kontrollen.push(k);
+  k.pruefstand=k.pruefstand||PRUEFSTAND;DB.kontrollen.push(k);
   const stopp=prio==='Kritisch'?'Ja':'Nein';
   const p={id:uid(),kontrolle:k.id,vorlage:'MELDUNG',objektgruppe:'Meldung: '+m.dring,objekt:m.ort||'Meldung',soll:'Keine Gefährdung',frage:'Gemeldete Gefahr: '+m.text.slice(0,180),risikotyp:'Meldung',regel:0,recht:'VUV Art. 6 (Mitwirkung); BauAV Art. 3',prioStd:prio,stoppVorschlag:stopp,stopArt:'O',status:'Mangel',prio,arbeitsstopp:stopp,mangel:m.text+(m.melder?' · gemeldet durch '+m.melder:' · anonyme Meldung'),sofort:prio==='Kritisch'?'Bereich gesichert, Arbeiten eingestellt':'',massnahme:mass,betroffene:'',zustaendig:zust,termin:fristFuer(prio),terminAuto:true,nk:prio==='Kritisch'?'Ja':'Nein',fotos:m.foto?[m.foto]:[],freigabe:prio==='Kritisch'?(DB.cfg.sibeName||'SiBe'):'',stoppBegruendung:'',bem:'Quelle: '+m.quelle+' · '+m.nr,wiederaufnahmeAm:'',wiederaufnahmeDurch:''};
   DB.punkte.push(p);syncMassnahme(p);
@@ -7852,7 +7886,8 @@ async function pdfKontrolle(id,mitAnhang){
   if(masch)kv.push(['Maschine',masch.name+' ('+masch.inv+')'],['Typ',masch.typ],['Bediener/in',bed?bed.name:'–']);
   if(!e)kv.push(['Sicherheitsgespräch',k.gespraech||'Nein'],['Teilnehmende',k.teilnehmer||'–'],
     ['Geprüft',ps.filter(p=>p.status!=='Nicht geprüft').length+' von '+ps.length],
-    ['Mängel',mg.length+' ('+mg.filter(p=>p.prio==='Kritisch').length+' kritisch)'],['Vorbildlich',String(vb.length)]);
+    ['Mängel',mg.length+' ('+mg.filter(p=>p.prio==='Kritisch').length+' kritisch)'],['Vorbildlich',String(vb.length)],['Verbesserungen',String(ps.filter(p=>p.status==='Verbesserung').length)]);
+  kv.push(['Prüfpunkte-Stand',k.pruefstand||'vor '+PRUEFSTAND]);
   if(b.sige&&b.sige.datum)kv.push(['SiGe-Konzept','Stand '+fmtD(b.sige.datum)+(b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):'')]);
   if(k.umfang==='voll')kv.push(['Umfang','ausführlich, mit Maschinen und Anschlagmitteln']);
   d.kv(kv,3);
@@ -7889,6 +7924,10 @@ async function pdfKontrolle(id,mitAnhang){
         [.85,2.5,2.9,2.9,.85,1.5,1.35,1.15,.6]);
       for(const p of mg){if(p.fotos&&p.fotos.length){d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
     else d.text('Keine Mängel festgestellt.');
+    const vv=ps.filter(p=>p.status==='Verbesserung');
+    if(vv.length){d.titel('Verbesserungsvorschläge ('+vv.length+')');d.text('Kein Mangel, zählt nicht in die Ampel.',{size:8,nach:2});
+      d.tabelle(['Objekt','Beobachtung','Vorschlag','Zuständig','Termin'],vv.map(p=>[p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:''),p.mangel||'–',p.massnahme||'–',p.zustaendig||'–',p.termin?fmtD(p.termin):'–']),[2.6,3.6,3.6,1.6,1.2]);
+      for(const p of vv){if(p.fotos&&p.fotos.length){d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
     if(vb.length){d.titel('Positivbefunde');
       vb.forEach(p=>d.text('• '+p.objekt+(p.bem?' – '+p.bem:''),{size:9,nach:1}));}}
   d.titel('Bestätigung');
@@ -7907,7 +7946,7 @@ async function pdfKontrolle(id,mitAnhang){
     d.tabelle(['Bereich','Objekt','Prüffrage','Grundlage','Status','Bemerkung'],
       gs.reduce((a,g)=>a.concat(g.punkte.map(p=>[g.titel.replace(/ – .*/,''),p.objekt,p.frage,p.recht||'',p.status,p.bem||''])),[]),
       [1.4,1.8,4.4,1.8,1,1.6]);}
-  d.fuss('Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten · BauAV · VUV · EKAS 6508. Ampel: OK/vorbildlich = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.');
+  d.fuss('Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten · BauAV · VUV · EKAS 6508. Ampel: OK/vorbildlich/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.');
   await pdfSpeichern((k.nr||'Bericht')+'_'+(b.name||'').replace(/[^\wäöüÄÖÜ-]+/g,'_').slice(0,28)+'.pdf',d);}
 
 async function pdfMassnahmen(f){

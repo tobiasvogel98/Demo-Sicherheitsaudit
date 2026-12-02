@@ -59,6 +59,13 @@ Pilotdaten nach dem Update scheinbar weg.
   Ansehen in der App (PDF und Bilder, offline), «Öffnen in» über das Teilen-Menü. Polier sieht sie
   unter «Meine Baustelle». Dateien gehen auf Wunsch mit Baustellen-Paket, Übergabe und Backup mit.
   Ein SiGe-Konzept als Dokument zählt zur Bereitschaft.
+* **Bewertung «Verbesserung» (02.12., v15)**: zwischen OK und Mangel. Beobachtung ist Pflicht,
+  Vorschlag, Zuständiger und Termin freiwillig. Zählt nicht in die Ampel. Mit Vorschlag und
+  Zuständigem erscheint sie unter «Massnahmen» (Priorität Niedrig, Frist 30 Tage). Bei Punkten mit
+  Arbeitsstopp-Vorschlag gibt es diese Wahl nicht. Erklärkarte mit Sollbild und Vorschlägen wie
+  beim Mangel. Im Bericht eigener Block; Bauführer und SiBe können einen Vorschlag zum Mangel
+  hochstufen. Jede Kontrolle hält den **Prüfpunkte-Stand** fest (`PRUEFSTAND`, aktuell 2026.12),
+  sichtbar im Bericht und im PDF.
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».
