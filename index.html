@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v15</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v16</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5720,7 +5720,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v15';const PRUEFSTAND='2026.12'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v16';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -5879,11 +5879,12 @@ function kontrollenFaellig(){const out=[];DB.baustellen.filter(b=>b.status==='Ak
 function regelGruppen(ps){const gs=[...new Set(ps.map(p=>p.regel))].sort((a,b)=>(a===0?99:a)-(b===0?99:b));return gs.map(r=>({key:r,kurz:r||'+',titel:(r?`Regel ${r} – `:'')+REG[String(r)],punkte:ps.filter(p=>p.regel===r)}));}
 function objGruppen(ps){return [...new Set(ps.map(p=>p.objektgruppe))].map(g=>({key:g,titel:g,punkte:ps.filter(p=>p.objektgruppe===g)}));}
 function gruppen(k,ps){
-  if(!istRegelGruppiert(k))return objGruppen(ps);
-  const gs=regelGruppen(ps.filter(p=>!p.geraet));
+  if(!istRegelGruppiert(k))return objGruppen(ps).map(g=>{const m=(g.punkte[0]||{}).modul;if(m&&g.punkte.every(p=>p.modul===m))g.modul=m;return g;});
+  const gs=regelGruppen(ps.filter(p=>!p.geraet&&!p.modul));
   const byG={};ps.filter(p=>p.geraet).forEach(p=>{(byG[p.geraet]=byG[p.geraet]||[]).push(p);});
   Object.keys(byG).forEach((id,ix)=>{const m=DB.maschinen.find(x=>x.id===id);
     gs.push({key:'G'+id,kurz:id==='ANSCHLAG'?'⛓':'⚙'+(ix+1),titel:id==='ANSCHLAG'?'Anschlagmittel, Ketten und Schlingen':('Gerät: '+((m||{}).name||'Maschine')+((m||{}).inv?' · '+m.inv:'')),punkte:byG[id]});});
+  [...new Set(ps.filter(p=>p.modul).map(p=>p.modul))].forEach(m=>{const M=MODULE[m]||{};gs.push({key:'M_'+m,kurz:M.kurz||'+',titel:'Zusatz: '+(M.t||m),modul:m,punkte:ps.filter(p=>p.modul===m)});});
   return gs;}
 function kurzTitel(t){return t.replace(/^Regel \d+ – /,'');}
 
@@ -6536,10 +6537,164 @@ async function pdfInstruktion(id){
     PUNKT_THEMA[id]=PUNKT_THEMA[src]||'orga';});
   PUNKT_THEMA['GE-09']='orga';
 })();
+
+/* ===== Zusatzmodule je Tätigkeit (Schritt 4, 02.12.2026) =====
+   Beim Start von Wochencheck, Rundgang und Audit werden die laufenden Arbeiten angehakt.
+   W = Punkt kommt auch in den Wochencheck des Poliers (knapp halten), sonst nur Rundgang und Audit.
+   Gesetzesgrundlage und Regel kommen vom Basispunkt (ausser anders angegeben).
+   Suva-Nummern nur, wo geprüft: 67148 Gräben und Baugruben, 67151 Rückbau und Abbruch, 88834 Schnellwechsler. */
+const MODULE={
+ graben:{t:'Graben und Baugrube',kurz:'GR',ge:['GE-03','GE-04']},
+ werkleitung:{t:'Werkleitungsbau',kurz:'WL',ge:['GE-01']},
+ belag:{t:'Belags- und Strassenbau',kurz:'BE',ge:[]},
+ verkehr:{t:'Arbeiten im Verkehr',kurz:'VK',ge:['GE-05','GE-06']},
+ kran:{t:'Kran und Hebearbeiten',kurz:'KR',ge:['GE-14']},
+ schacht:{t:'Schacht und Kanal',kurz:'SC',ge:['GE-13']},
+ elektro:{t:'Baustrom und Freileitungen',kurz:'EL',ge:['GE-02']},
+ abbruch:{t:'Abbruch und Rückbau',kurz:'AB',ge:['GE-12']},
+ druckluft:{t:'Druckluft und Abbauhammer',kurz:'DL',ge:[]},
+ laser:{t:'Laser und Vermessung',kurz:'LA',ge:[]},
+ mitgaenger:{t:'Mitgängergeführte Maschinen',kurz:'MI',ge:[]},
+ laerm:{t:'Lärm, Staub und Vibration',kurz:'LM',ge:['GE-16']},
+ beladen:{t:'Beladen und Transport',kurz:'LD',ge:[]},
+ verhalten:{t:'Verhalten der Mitarbeitenden',kurz:'VH',ge:[],immer:true}
+};
+const MODUL_ARTEN=['Wochencheck','Rundgang','Audit Tiefbau'];
+Object.assign(THEMA,{
+ belag:{t:'Heisser Belag und Dämpfe',bild:{liste:['Lange Kleidung, Handschuhe','Hitzebeständige Sohlen','Absaugung am Fertiger läuft','Einbautemperatur eingehalten']},
+  warum:'Heisser Belag verbrennt die Haut sofort, und die Dämpfe reizen Augen und Atemwege. Wer den ganzen Tag hinter dem Fertiger steht, atmet über Jahre viel davon ein. Zu heiss eingebautes Mischgut raucht deutlich stärker.',
+  soll:'Sollzustand: Lange Kleidung, Handschuhe und Schuhe mit hitzebeständiger Sohle; Einbautemperatur eingehalten, Absaugung am Fertiger in Betrieb, niemand länger als nötig im Rauch.',
+  v:['Absaugung am Fertiger einschalten und prüfen','Einbautemperatur mit dem Werk abklären','Lange Arbeitskleidung und Handschuhe abgeben','Arbeitsplätze hinter dem Fertiger abwechseln']},
+ fertiger:{t:'Fertiger, Walze und Fräse',bild:{liste:['Niemand zwischen Lkw und Fertiger','Einweiser mit Blickkontakt','Rückwärtsbereich Walze frei','Abstand zu Förderband und Fräswalze']},
+  warum:'Beim Einkippen ins Fertigermaul und beim Rückwärtsfahren der Walze sind Personen auf engem Raum zwischen schweren Maschinen. Der Fahrer sieht hinter sich und seitlich kaum etwas, und der Lärm übertönt Zurufe. Quetschen und Überrollen enden oft tödlich.',
+  soll:'Sollzustand: Niemand hält sich zwischen Lastwagen und Fertiger oder hinter der Walze auf; ein Einweiser mit Blickkontakt regelt das Einkippen; Rückfahrkamera oder Hilfsperson an der Walze.',
+  v:['Einweiser für das Einkippen bestimmen','Rückfahrkamera oder Hilfsperson an der Walze','Gehbereich neben dem Fertiger festlegen','Equipe zu Quetschstellen instruieren']},
+ swe:{t:'Schnellwechsler am Bagger',bild:{liste:['Sicherer Schnellwechsler mit Anzeige','Gegendrucktest bei Arbeitsbeginn','Gegendrucktest nach jedem Wechsel','Niemand im Schwenkbereich']},
+  warum:'Ein nicht verriegeltes Werkzeug fällt ohne Vorwarnung vom Ausleger. Wer im Schwenkbereich steht, wird erschlagen. Unsichere Schnellwechsler sind seit dem 1. Januar 2025 verboten, und auch ein sicherer hilft nur, wenn nach jedem Wechsel geprüft wird.',
+  soll:'Sollzustand: Nur Schnellwechsler mit sicherer Verriegelung und Anzeige; Gegendrucktest bei Arbeitsbeginn, nach jedem Werkzeugwechsel und bei jeder Übernahme des Baggers (Suva 88834).',
+  v:['Gegendrucktest vorzeigen lassen und instruieren','Unsicheren Schnellwechsler sofort ausser Betrieb nehmen','Umrüstung beim Werkhof bestellen','Schwenkbereich beim Werkzeugwechsel absperren']},
+ verhalten:{t:'Verhalten der Mitarbeitenden',bild:{liste:['STOPP sagen ist erlaubt','Keine Abkürzungen','Kein Handy bei gefährlicher Arbeit','Vorgesetzte als Vorbild']},
+  warum:'Die meisten Unfälle passieren nicht wegen fehlender Ausrüstung, sondern weil jemand schnell eine Abkürzung nimmt oder sich nicht traut, STOPP zu sagen. Was der Polier selbst vorlebt, macht die Equipe nach, im Guten wie im Schlechten.',
+  soll:'Sollzustand: Jeder darf und soll STOPP sagen; niemand nimmt riskante Abkürzungen; bei gefährlicher Arbeit bleibt das Handy weg; Vorgesetzte halten sich selbst an die Regeln und nehmen Hinweise ernst.',
+  v:['STOPP-Prinzip im nächsten Sicherheitsgespräch ansprechen','Beobachtetes Verhalten direkt und ruhig ansprechen','Gutes Verhalten vor der Equipe loben','Hinweis der Mitarbeitenden innert einer Woche beantworten']},
+ laser:{t:'Laser',bild:{liste:['Warnschild am Laser','Nicht in den Strahl schauen','Laser auf Augenhöhe vermeiden','Vermesser nicht im Fahrbereich']},
+  warum:'Rohr- und Rotationslaser können die Netzhaut schädigen, wenn jemand direkt in den Strahl schaut. Wer misst, achtet auf das Gerät und nicht auf den Verkehr oder die Maschinen rundherum.',
+  soll:'Sollzustand: Laser gekennzeichnet und so aufgestellt, dass niemand hineinschaut; Vermessung ausserhalb des Fahrbereichs oder mit Absprache und Warnkleidung.',
+  v:['Warnschild am Laser anbringen','Laserhöhe so wählen, dass niemand hineinschaut','Vermessung mit Maschinisten absprechen','Equipe zum Laser instruieren']},
+ druckluft:{t:'Druckluft',bild:{liste:['Schläuche unbeschädigt','Kupplungen gesichert','Gehörschutz','Abwechseln am Hammer']},
+  warum:'Ein Druckluftschlauch, der sich löst, schlägt mit grosser Kraft herum. Der Abbauhammer ist laut und belastet Hände, Arme und Gelenke stark.',
+  soll:'Sollzustand: Schläuche und Kupplungen unbeschädigt und gegen Ausschlagen gesichert; Gehörschutz getragen; Arbeit am Hammer abgewechselt.',
+  v:['Kupplungen mit Sicherung versehen','Beschädigte Schläuche ersetzen','Gehörschutz abgeben und Tragen kontrollieren','Arbeit am Hammer im Wechsel einteilen']}
+});
+(function(){
+  /* [ID, Modul, W, Objekt, Prüffrage, Soll, Prio, Stopp, Basispunkt, Thema, Suva-Nr., Regel (leer = vom Basispunkt)] */
+  const P=[
+  ['MO-GR-01','graben',1,'Grabensicherung ab 1,50 m','Ist jeder Graben und jede Baugrube ab 1,50 m Tiefe geböscht oder verbaut, auch an den Stirnseiten und bei Leitungsquerungen?','Ab 1,50 m geböscht oder verbaut, lückenlos.','Kritisch','Ja','RG-25','graben','67148'],
+  ['MO-GR-02','graben',1,'Abstand am Grabenrand','Liegen Aushub und Material mindestens 50 cm vom Verbau und 1 m von der Böschungskante entfernt, und fahren Maschinen nicht an die Kante?','Randstreifen frei, Maschinen mit Abstand.','Hoch','Nein','RG-27','graben','67148'],
+  ['MO-GR-03','graben',1,'Ein- und Ausstieg','Gibt es nahe beim Arbeitsplatz einen sicheren Ein- und Ausstieg (Treppe oder gesicherte Leiter, 1 m über den Rand)?','Sicherer Zugang nahe beim Arbeitsplatz.','Hoch','Nein','RG-26','zugang',''],
+  ['MO-GR-04','graben',0,'Verbau vollständig','Reicht der Verbau bis zur Sohle, fehlen keine Spriesse, und wird er nur von oben ein- und ausgebaut?','Verbau vollständig, Ein- und Ausbau von oben.','Kritisch','Ja','AU-129','graben','67148'],
+  ['MO-GR-05','graben',0,'Wasser und Witterung','Wird Wasser abgeleitet oder abgepumpt, und wird der Graben nach Regen, Frost oder Erschütterung vor dem Einstieg kontrolliert?','Wasserhaltung läuft, Kontrolle vor dem Einstieg.','Hoch','Nein','AU-23','graben','67148'],
+  ['MO-GR-06','graben',0,'Steile Böschung','Liegt für Böschungen steiler als 2:1 ein Sicherheitsnachweis vor?','Nachweis vorhanden oder Böschung flacher.','Hoch','Nein','AU-17','graben','67148'],
+  ['MO-GR-07','graben',0,'Übergänge und Abschrankung','Sind Übergänge über Gräben mit Laufsteg und Geländer gesichert und Grabenränder an Wegen abgeschrankt?','Übergänge gesichert, Ränder abgeschrankt.','Hoch','Nein','RG-18','absturz',''],
+  ['MO-WL-01','werkleitung',1,'Werkleitungspläne vor Ort','Liegen die aktuellen Pläne aller Werke vor Ort, und sind die Leitungen im Arbeitsbereich markiert oder von Hand freigelegt?','Pläne vor Ort, Leitungen markiert.','Kritisch','Ja','AU-03','leitung',''],
+  ['MO-WL-02','werkleitung',1,'Arbeiten nahe an Leitungen','Wird nahe an Leitungen von Hand oder mit Saugbagger gearbeitet statt mit dem Löffel?','Nahe an Leitungen von Hand.','Hoch','Nein','TC-02','leitung',''],
+  ['MO-WL-03','werkleitung',0,'Freigelegte Leitungen','Sind freigelegte Leitungen gesichert (aufgehängt, abgestützt, gegen Beschädigung geschützt)?','Freigelegte Leitungen gesichert.','Hoch','Nein','AU-03','leitung',''],
+  ['MO-WL-04','werkleitung',0,'Alarmierung bei Leitungsschaden','Weiss die Equipe, wen sie bei einem Schaden an Gas-, Strom- oder Wasserleitung alarmiert, und sind die Nummern der Werke greifbar?','Vorgehen und Nummern bekannt.','Hoch','Nein','AU-03','notfall',''],
+  ['MO-WL-05','werkleitung',0,'Rohre und Schachtelemente versetzen','Werden Rohre und Schachtelemente mit geprüften Lastaufnahmemitteln versetzt, ohne dass jemand unter der Last steht?','Geprüfte Mittel, niemand unter der Last.','Hoch','Nein','MG-69','last',''],
+  ['MO-BE-01','belag',1,'Rückwärtsbereich Walze','Ist der Bereich hinter der Walze frei oder überwacht (Rückfahrkamera, Hilfsperson), und hält sich niemand im Fahrweg von Fertiger und Walze auf?','Rückwärtsbereich frei oder überwacht.','Kritisch','Ja','RG-09','fertiger',''],
+  ['MO-BE-02','belag',1,'Quetschstelle Lastwagen und Fertiger','Ist beim Einkippen ins Fertigermaul geregelt, dass niemand zwischen Lastwagen und Fertiger steht (Einweiser mit Blickkontakt)?','Niemand dazwischen, Einweiser bestimmt.','Kritisch','Ja','RG-10','fertiger',''],
+  ['MO-BE-03','belag',1,'Schutz beim heissen Belag','Tragen alle am heissen Belag lange Kleidung, Handschuhe und Schuhe mit hitzebeständiger Sohle?','Lange Kleidung, Handschuhe, passende Schuhe.','Hoch','Nein','AU-134','belag',''],
+  ['MO-BE-04','belag',0,'Dämpfe und Rauch','Werden Dämpfe beim Einbau und beim Spritzen von Bitumen möglichst vermieden (Einbautemperatur, Absaugung am Fertiger)?','Temperatur eingehalten, Absaugung läuft.','Hoch','Nein','AU-115','belag',''],
+  ['MO-BE-05','belag',1,'Trinkwasser und Pausen','Steht genügend Trinkwasser bereit, und sind bei Hitze Pausen im Schatten geregelt?','Wasser vorhanden, Pausen geregelt.','Mittel','Nein','RG-34','hitze',''],
+  ['MO-BE-06','belag',0,'Fräsen','Läuft beim Fräsen die Staubbindung mit Wasser, und hält sich niemand bei Förderband und Fräswalze auf?','Wasser läuft, Gefahrenbereich frei.','Hoch','Nein','AU-69','fertiger',''],
+  ['MO-BE-07','belag',0,'Walze am Rand','Ist die Walze an Böschungen und Grabenrändern gegen Kippen gesichert (Abstand zum Rand, Überrollschutz, Gurt angelegt)?','Abstand zum Rand, Gurt angelegt.','Kritisch','Ja','MG-10','standsich',''],
+  ['MO-BE-08','belag',0,'Gas für Brenner und Kocher','Sind Gasflaschen für Brenner und Bitumenkocher stehend gesichert und die Schläuche dicht?','Flaschen gesichert, Schläuche dicht.','Hoch','Nein','AU-113','brand',''],
+  ['MO-VK-01','verkehr',1,'Signalisation nach Plan','Entspricht die Signalisation dem bewilligten Plan, auch nach jeder Verschiebung der Arbeitsstelle?','Signalisation nach Plan und aktuell.','Hoch','Nein','RG-06','verkehr',''],
+  ['MO-VK-02','verkehr',1,'Trennung vom Verkehr','Ist der Arbeitsbereich mit Abschrankung oder Schutzwand vom fliessenden Verkehr getrennt, mit Sicherheitsabstand?','Arbeitsbereich vom Verkehr getrennt.','Kritisch','Ja','RG-05','verkehr',''],
+  ['MO-VK-03','verkehr',0,'Fussgänger und Velos','Werden Fussgänger, Velos und Gehbehinderte sicher und ohne Hindernisse an der Baustelle vorbeigeführt?','Sichere Führung für alle.','Hoch','Nein','RG-05','verkehr',''],
+  ['MO-VK-04','verkehr',0,'Sichtbarkeit im Verkehr','Tragen alle im Verkehrsbereich gut sichtbare Warnkleidung, auch bei Regen und Dämmerung?','Warnkleidung von allen getragen.','Hoch','Nein','RG-31','sicht',''],
+  ['MO-VK-05','verkehr',0,'Verkehrsregelung','Ist bei Regelung von Hand oder mit Lichtsignal klar, wer regelt und wie sich die Posten verständigen?','Zuständigkeit und Verständigung klar.','Hoch','Nein','RG-05','verkehr',''],
+  ['MO-KR-01','kran',1,'Standplatz Kran','Steht der Kran oder Ladekran auf tragfähigem Grund, mit ausgefahrenen Stützen, Unterlagen und Abstand zu Gräben und Böschungen?','Tragfähiger Grund, Stützen ausgefahren.','Kritisch','Ja','AU-54','standsich',''],
+  ['MO-KR-02','kran',1,'Schwebende Lasten','Hält sich niemand unter schwebenden Lasten auf, und ist der Schwenkbereich abgesperrt?','Niemand unter der Last.','Kritisch','Ja','RG-15','last',''],
+  ['MO-KR-03','kran',0,'Anschlagmittel','Sind die Anschlagmittel geprüft, gekennzeichnet und passend zur Last gewählt?','Geprüft, gekennzeichnet, passend.','Hoch','Nein','RG-14','last',''],
+  ['MO-KR-04','kran',0,'Verständigung','Ist die Verständigung zwischen Kranführer und Anschläger klar (Sicht, Funk oder vereinbarte Handzeichen)?','Verständigung vereinbart.','Hoch','Nein','RG-17','kran',''],
+  ['MO-SC-01','schacht',1,'Luftmessung','Wird vor jedem Einstieg die Luft gemessen, und läuft das Messgerät während der Arbeit mit?','Messung vor und während der Arbeit.','Kritisch','Ja','RG-29','schacht',''],
+  ['MO-SC-02','schacht',1,'Sicherungsposten und Rettung','Steht beim Einstieg ein Sicherungsposten oben, und liegen Rettungsmittel bereit (Dreibein, Gurt)?','Posten oben, Rettung bereit.','Kritisch','Ja','AU-32','schacht',''],
+  ['MO-SC-03','schacht',0,'Lüftung','Wird gelüftet, wenn die Messung es verlangt oder Abgase eindringen können?','Lüftung wo nötig.','Hoch','Nein','RG-28','schacht',''],
+  ['MO-SC-04','schacht',0,'Offene Schächte','Sind offene Schachtöffnungen abgedeckt oder mit Geländer gesichert?','Öffnungen abgedeckt oder gesichert.','Kritisch','Ja','AU-31','oeffnung',''],
+  ['MO-EL-01','elektro',1,'Baustrom','Sind Baustromverteiler geprüft, verschlossen und mit Fehlerstromschutz, und liegen Kabel geschützt (nicht im Wasser, nicht überfahren)?','Verteiler in Ordnung, Kabel geschützt.','Hoch','Nein','RG-38','strom',''],
+  ['MO-EL-02','elektro',0,'Defekte Kabel und Geräte','Werden defekte Kabel, Stecker und Geräte sofort ausser Betrieb genommen?','Defektes sofort weg.','Hoch','Nein','RG-39','strom',''],
+  ['MO-EL-03','elektro',0,'Freileitungen','Wird bei Freileitungen der vom Werk verlangte Abstand eingehalten oder die Leitung abgeschaltet?','Abstand eingehalten oder abgeschaltet.','Kritisch','Ja','RG-40','freil',''],
+  ['MO-AB-01','abbruch',1,'Gefahrenbereich Abbruch','Ist der Gefahrenbereich beim Abbruch abgesperrt, und hält sich niemand im Fallbereich auf?','Gefahrenbereich abgesperrt.','Kritisch','Ja','AU-122','rueckbau','67151'],
+  ['MO-AB-02','abbruch',0,'Schadstoffe','Ist vor dem Abbruch abgeklärt, ob Asbest oder andere Schadstoffe vorhanden sind?','Abklärung vorhanden.','Kritisch','Ja','AU-118','rueckbau','67151'],
+  ['MO-AB-03','abbruch',0,'Staub beim Abbruch','Wird Staub beim Abbruch mit Wasser niedergehalten?','Staub mit Wasser gebunden.','Hoch','Nein','RG-32','laerm','67151'],
+  ['MO-DL-01','druckluft',1,'Schläuche und Kupplungen','Sind Druckluftschläuche und Kupplungen unbeschädigt und gegen Ausschlagen gesichert?','Unbeschädigt und gesichert.','Hoch','Nein','MG-50','druckluft',''],
+  ['MO-DL-02','druckluft',0,'Abbauhammer','Werden Gehörschutz getragen, vibrationsarme Geräte eingesetzt und die Arbeit am Hammer abgewechselt?','Gehörschutz, Wechsel am Hammer.','Hoch','Nein','AU-133','ergo',''],
+  ['MO-LA-01','laser',1,'Laser gekennzeichnet','Sind Rohr- und Rotationslaser gekennzeichnet und so aufgestellt, dass niemand in den Strahl schaut?','Gekennzeichnet, nicht auf Augenhöhe.','Mittel','Nein','TC-10','laser',''],
+  ['MO-LA-02','laser',0,'Vermessung im Fahrbereich','Arbeiten Vermesser nicht ungesichert im Fahrbereich von Maschinen oder im Verkehr?','Absprache und Warnkleidung.','Hoch','Nein','RG-10','rueck',''],
+  ['MO-MI-01','mitgaenger',1,'Bedienung','Werden Vibrationsplatte, Stampfer und Grabenwalze nur von instruierten Personen bedient, mit funktionierender Totmannschaltung?','Instruiert, Totmannschaltung geht.','Hoch','Nein','MG-39','masch',''],
+  ['MO-MI-02','mitgaenger',0,'Einklemmen beim Rückwärtsfahren','Kann beim Rückwärtsfahren mit Grabenwalze oder Vibrationsplatte niemand eingeklemmt werden (Fernbedienung, Abstand zur Grabenwand)?','Kein Einklemmen möglich.','Kritisch','Ja','MG-10','rueck',''],
+  ['MO-MI-03','mitgaenger',0,'Fugenschneider','Ist beim Fugenschneiden die Schutzhaube vollständig und das Wasser zur Staubbindung angeschlossen?','Haube vollständig, Wasser läuft.','Hoch','Nein','AU-69','geraet',''],
+  ['MO-LM-01','laerm',1,'Gehörschutz','Wird bei lauten Arbeiten Gehörschutz getragen, und sind Lärmbereiche gekennzeichnet?','Gehörschutz getragen.','Hoch','Nein','AU-97','laerm',''],
+  ['MO-LM-02','laerm',0,'Quarzstaub','Wird beim Schneiden, Fräsen und Spitzen Staub mit Wasser oder Absaugung vermieden, und ist Atemschutz vorhanden?','Staub gebunden, Atemschutz da.','Hoch','Nein','RG-32','laerm',''],
+  ['MO-LM-03','laerm',0,'Vibration','Werden Arbeiten mit starker Vibration zeitlich begrenzt und abgewechselt?','Zeit begrenzt, abgewechselt.','Mittel','Nein','AU-133','ergo',''],
+  ['MO-LD-01','beladen',1,'Ladungssicherung','Ist die Ladung auf Lastwagen und Anhängern gesichert (Gurte, Ketten, Schwerpunkt beachtet)?','Ladung gesichert.','Hoch','Nein','AU-127','fahrzeug',''],
+  ['MO-LD-02','beladen',0,'Maschinen verladen','Wird beim Verladen von Maschinen eine tragfähige, rutschfeste Rampe verwendet, und steht niemand im Kippbereich?','Sichere Rampe, Kippbereich frei.','Kritisch','Ja','AU-127','standsich',''],
+  ['MO-LD-03','beladen',0,'Auf die Ladefläche','Gibt es einen sicheren Aufstieg auf die Ladefläche, und wird nicht hinuntergesprungen?','Sicherer Aufstieg.','Mittel','Nein','AU-127','absturz',''],
+  ['MO-VH-01','verhalten',1,'STOPP sagen','Wird STOPP gesagt und die Arbeit eingestellt, wenn etwas unsicher ist, und stehen die Vorgesetzten dahinter?','STOPP wird gesagt und akzeptiert.','Hoch','Nein','RG-03','verhalten',''],
+  ['MO-VH-02','verhalten',1,'Keine riskanten Abkürzungen','Werden keine riskanten Abkürzungen genommen (über Gräben springen, unter Lasten durch, Schutz entfernen)?','Keine Abkürzungen beobachtet.','Hoch','Nein','RG-03','verhalten',''],
+  ['MO-VH-03','verhalten',0,'Handy bei gefährlicher Arbeit','Bleibt das Handy weg beim Bedienen von Maschinen, beim Einweisen und im Verkehr?','Kein Handy bei gefährlicher Arbeit.','Hoch','Nein','RG-03','verhalten',''],
+  ['MO-VH-04','verhalten',0,'Vorbild der Vorgesetzten','Halten sich Polier und Vorarbeiter selbst an die Regeln (PSA, Abstände, keine Abkürzungen)?','Vorgesetzte als Vorbild.','Hoch','Nein','RG-03','verhalten',''],
+  ['MO-VH-05','verhalten',0,'Hinweise der Mitarbeitenden','Werden Hinweise und Verbesserungsvorschläge der Mitarbeitenden aufgenommen und beantwortet?','Hinweise werden beantwortet.','Mittel','Nein','AU-07','gespraech','']];
+  P.forEach(([id,mod,w,obj,frage,soll,prio,stopp,src,th,suva],i)=>{if(STAMM.pruefpunkte.some(p=>p.ID===id))return;
+    const v=STAMM.pruefpunkte.find(p=>p.ID===src)||{};
+    STAMM.pruefpunkte.push(Object.assign({},v,{ID:id,Typ:'Modul',Modul:mod,Wochencheck:!!w,Objektgruppe:'Zusatz: '+MODULE[mod].t,Objekt:obj,Prueffrage:frage,KurzSoll:soll,Prioritaet:prio,Arbeitsstopp:stopp,Sort:i+1,Suva:suva,
+      Recht:(v.Recht||'')+(suva?'; Suva '+suva:''),Quelle:'Zusatzmodul '+MODULE[mod].t+(suva?' · Suva '+suva:'')+' · Basis '+src}));
+    PUNKT_THEMA[id]=th;});
+  /* Schnellwechsler in der Geräteprüfung Bagger; der Gegendrucktest kommt auch in jede Abfahrtskontrolle eines Baggers */
+  const bag=STAMM.pruefpunkte.find(p=>p.ID==='MG-01')||{};
+  [['MG-SW-01','Schnellwechsler sicher','Ist der Schnellwechsler ein sicherer Typ (Verriegelung mit Anzeige in der Kabine), und ist kein unsicheres System mehr im Einsatz?','Nur sichere Schnellwechsler.',false],
+   ['MG-SW-02','Gegendrucktest','Wird der Gegendrucktest bei Arbeitsbeginn, nach jedem Werkzeugwechsel und bei jeder Übernahme gemacht (Werkzeug gegen den Boden drücken, Verriegelung prüfen)?','Gegendrucktest bei Start, Wechsel und Übernahme.',true]]
+  .forEach(([id,obj,frage,soll,tag],i)=>{if(STAMM.pruefpunkte.some(p=>p.ID===id))return;
+    STAMM.pruefpunkte.push(Object.assign({},bag,{ID:id,Objekt:obj,Prueffrage:frage,KurzSoll:soll,Prioritaet:'Kritisch',Arbeitsstopp:'Ja',Sort:.1+i/10,Suva:'88834',TagesPflicht:tag,NurGeraet:!tag,
+      Recht:(bag.Recht||'')+'; Suva 88834 (Verwendungsverbot unsicherer Schnellwechsler seit 01.01.2025)',Quelle:'Suva 88834 · Schnellwechsler'}));
+    PUNKT_THEMA[id]='swe';});
+})();
+function modulPunkte(art,sel){const set=new Set(sel.concat(Object.keys(MODULE).filter(m=>MODULE[m].immer)));
+  return STAMM.pruefpunkte.filter(v=>v.Typ==='Modul'&&set.has(v.Modul)&&(art!=='Wochencheck'||v.Wochencheck));}
+function modulVorauswahl(bid){const b=bs(bid)||{};if(Array.isArray(b.module))return {sel:b.module,quelle:'wie bei der letzten Kontrolle dieser Baustelle'};
+  const ge=geStand(bid).fertig;if(!ge)return {sel:[],quelle:''};
+  const ps=DB.punkte.filter(p=>p.kontrolle===ge.id&&(p.status==='OK'||p.status==='Mangel'||p.status==='Verbesserung'));
+  const sel=Object.keys(MODULE).filter(m=>!MODULE[m].immer&&MODULE[m].ge.some(id=>ps.some(p=>p.vorlage===id)));
+  return {sel,quelle:'aus der Gefahrenermittlung'};}
+function modulAuswahlHtml(art,bid){if(!MODUL_ARTEN.includes(art))return '';const vw=modulVorauswahl(bid);
+  const n=m=>modulPunkte(art,[m]).filter(v=>v.Modul===m).length;
+  const fix=Object.keys(MODULE).filter(m=>MODULE[m].immer);
+  return `<div class="f full"><span class="small" style="font-weight:600;color:var(--ink2)">Welche Arbeiten laufen? <span class="muted" style="font-weight:400">Nur passende Zusatzpunkte erscheinen${vw.quelle?', Vorauswahl '+vw.quelle:''}.</span></span>
+  <div class="row" id="f_module">${Object.keys(MODULE).filter(m=>!MODULE[m].immer).map(m=>`<label class="chk"><input type="checkbox" value="${m}" ${vw.sel.includes(m)?'checked':''}> ${esc(MODULE[m].t)} <span class="muted">(${n(m)})</span></label>`).join('')}</div>
+  <div class="small muted">Immer dabei: ${fix.map(m=>esc(MODULE[m].t)+' ('+n(m)+')').join(', ')}.</div></div>`;}
+const BODEN=['Fels','Kies / Sand, trocken','Lehm / Ton','Aufgefüllt / locker','Nass / wasserführend'];
+const SICHERUNG=['Keine (unter 1,50 m)','Böschung','Grabenbox / Verbauplatten','Spriessung / Kanaldielen','Spundwand','Kombination'];
+function grabenWarnung(g){const w=[];const t=parseFloat(String(g.tiefe||'').replace(',','.')),b=parseFloat(String(g.breite||'').replace(',','.'));
+  if(t>=1.5&&(!g.sicherung||g.sicherung.startsWith('Keine')))w.push('Ab 1,50 m Tiefe muss geböscht oder verbaut werden (Regel 9). Nicht einsteigen, Arbeitsstopp prüfen.');
+  if(t>=1&&b>0&&b<0.6)w.push('Ab 1 m Tiefe braucht es mindestens 60 cm lichte Breite.');
+  if(g.boden&&g.boden.startsWith('Nass')&&g.sicherung==='Böschung')w.push('Nasser Boden: Böschung besonders prüfen, Wasserhaltung nötig.');
+  return w;}
+function grabenText(g){if(!g||!(g.tiefe||g.breite||g.boden||g.sicherung))return '';
+  return [g.tiefe?'Tiefe '+g.tiefe+' m':'',g.breite?'Breite '+g.breite+' m':'',g.boden?'Boden: '+g.boden:'',g.sicherung?'Sicherung: '+g.sicherung:''].filter(Boolean).join(' · ');}
+function setGraben(id,f,v){const k=DB.kontrollen.find(x=>x.id===id);if(!k)return;k.graben=k.graben||{};k.graben[f]=v;save();
+  const el=document.getElementById('grWarn');if(el)el.innerHTML=grabenWarnung(k.graben).map(t=>`<div class="crit-c small">${esc(t)}</div>`).join('');}
+function grabenKarte(k,ro){const g=k.graben||{};const dis=ro?'disabled':'';
+  return `<div class="card mb"><h3>Graben vermessen</h3><p class="small muted">Nur zur Dokumentation, erscheint im Bericht. Bei mehreren Gräben den tiefsten erfassen.</p>
+  <div class="form mt"><label class="f"><span>Tiefe (m)</span><input ${dis} inputmode="decimal" value="${esc(g.tiefe||'')}" placeholder="2.10" onchange="setGraben('${k.id}','tiefe',this.value)"></label>
+  <label class="f"><span>Lichte Breite (m)</span><input ${dis} inputmode="decimal" value="${esc(g.breite||'')}" placeholder="0.80" onchange="setGraben('${k.id}','breite',this.value)"></label>
+  <label class="f"><span>Boden</span><select ${dis} onchange="setGraben('${k.id}','boden',this.value)"><option value=""></option>${BODEN.map(o=>`<option ${g.boden===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>
+  <label class="f"><span>Sicherung</span><select ${dis} onchange="setGraben('${k.id}','sicherung',this.value)"><option value=""></option>${SICHERUNG.map(o=>`<option ${g.sicherung===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label></div>
+  <div id="grWarn" class="mt">${grabenWarnung(g).map(t=>`<div class="crit-c small">${esc(t)}</div>`).join('')}</div></div>`;}
 ARTEN.Gefahrenermittlung='Gefahrenermittlung vor Baubeginn';ARTK.Gefahrenermittlung='Gefahrenermittlung';
 function statusKnoepfe(k){return k&&k.art==='Gefahrenermittlung'
   ?[['OK','geklärt','ok'],['Mangel','Massnahme nötig','mangel'],['Nicht geprüft','noch offen','np'],['Nicht relevant','betrifft nicht','nr']]
-  :[['OK','OK','ok'],['Vorbildlich','★ vorbildlich','vb'],['Verbesserung','Verbesserung','verb'],['Mangel','Mangel','mangel'],['Nicht geprüft','noch offen','np'],['Nicht relevant','nicht relevant','nr']];}
+  :[['OK','OK','ok'],['Verbesserung','Verbesserung','verb'],['Mangel','Mangel','mangel'],['Nicht geprüft','noch offen','np'],['Nicht relevant','nicht relevant','nr']];}
 function geStand(bid){const ks=DB.kontrollen.filter(k=>k.baustelle===bid&&k.art==='Gefahrenermittlung').sort((a,b)=>b.datum.localeCompare(a.datum));
   const fertig=ks.find(k=>k.abgeschlossen);const offen=ks.find(k=>!k.abgeschlossen);return {fertig,offen};}
 function geKarte(b){const st=geStand(b.id);const k=st.fertig;const ps=k?DB.punkte.filter(p=>p.kontrolle===k.id):[];
@@ -6714,6 +6869,7 @@ S.neu=()=>{
     <label class="f"><span>Bereich / Zone</span><input id="f_zone" placeholder="z. B. Baugrube Nord"></label>
     <label class="f"><span>Wetter</span><select id="f_w"><option>Trocken</option><option>Regen</option><option>Schnee/Eis</option><option>Hitze</option><option>Wind</option><option>Nebel/Dunkelheit</option></select></label>
     ${themen.length?`<div class="f full"><span class="small" style="font-weight:600;color:var(--ink2)">Schwerpunkte heute (leer = alle ${themen.length} Themen)</span><div class="row" id="f_themen">${themen.map(g=>`<label class="chk"><input type="checkbox" value="${esc(g)}"> ${esc(g)}</label>`).join('')}</div></div>`:''}
+    ${modulAuswahlHtml(art,route.bs||(akt[0]||{}).id)}
     ${art==='Rundgang'?`<div class="f full"><span class="small" style="font-weight:600;color:var(--ink2)">Umfang</span><div class="row" id="f_umfang"><label class="chk"><input type="radio" name="f_umf" value="kompakt" onchange="umfInfo()" checked> Kompakt – 40 Punkte entlang der 10 lebenswichtigen Regeln (20–30 Min.)</label><label class="chk"><input type="radio" name="f_umf" value="voll" onchange="umfInfo()"> Ausführlich – zusätzlich jede Maschine, jedes Gerät und die Anschlagmittel dieser Baustelle</label></div><div class="small muted" id="umfHint"></div></div>`:''}
     ${(art==='Rundgang'||art==='Audit Tiefbau')?`<div class="f full"><span class="small" style="font-weight:600;color:var(--ink2)">Ablauf</span><div class="row"><label class="chk"><input type="radio" name="f_mode" value="steps" checked> Schritt für Schritt (empfohlen – mit Vorbereitung, Führung und Bereichsnotiz)</label><label class="chk"><input type="radio" name="f_mode" value="list"> Gesamtliste</label></div></div>`:''}
     ${art==='Wochencheck'?`<div class="f full"><span class="small" style="font-weight:600;color:var(--ink2)">Ablauf</span><div class="row"><label class="chk"><input type="radio" name="f_mode" value="list" checked> Eine Liste – alle ${STAMM.pruefpunkte.filter(p=>p.Typ==='Wochencheck').length} Punkte untereinander (empfohlen)</label><label class="chk"><input type="radio" name="f_mode" value="steps"> Schritt für Schritt entlang der 10 Regeln</label></div><div class="small muted">Bei jedem Mangel zeigt das Programm, warum er gefährlich ist, ein Bild des Sollzustands und die häufigsten Massnahmen. Die tägliche Abfahrtskontrolle der Maschinen läuft weiter über den Tagescheck.</div></div>`:''}
@@ -6724,7 +6880,7 @@ S.neu=()=>{
   </div>${DL()}
   <div class="row mt"><button class="btn p" onclick="startKontrolle()">Kontrolle starten</button><button class="btn ghost" onclick="go('start')">Abbrechen</button></div>
   ${akt.length?'':'<p class="crit-c mt">Keine aktive Baustelle vorhanden – zuerst unter «Baustellen» anlegen.</p>'}</div>
-  ${art==='Rundgang'?`<div class="card mt"><h3>So läuft der Rundgang</h3><p class="small muted">Zehn Schritte entlang der lebenswichtigen Regeln der Suva, dazu ein Schritt Organisation/Gesundheitsschutz. Pro Schritt werden die zugehörigen Punkte bewertet (OK · vorbildlich · Mangel · nicht geprüft · nicht relevant); am Ende jedes Schritts steht eine automatische Bereichsampel und ein Feld für die Beurteilung des Bereichs (Beobachtung, Lob, besprochen mit). Mängel erzeugen automatisch Massnahmen mit Frist nach Priorität: Kritisch sofort, Hoch 3 Arbeitstage, Mittel 14 Tage, Niedrig 30 Tage. Arbeitsstopp-Vorschläge lassen sich nur mit Begründung abwählen.</p></div>`:''}`;
+  ${art==='Rundgang'?`<div class="card mt"><h3>So läuft der Rundgang</h3><p class="small muted">Zehn Schritte entlang der lebenswichtigen Regeln der Suva, dazu ein Schritt Organisation/Gesundheitsschutz. Pro Schritt werden die zugehörigen Punkte bewertet (OK · Verbesserung · Mangel · nicht geprüft · nicht relevant); am Ende jedes Schritts steht eine automatische Bereichsampel und ein Feld für die Beurteilung des Bereichs (Beobachtung, Lob, besprochen mit). Mängel erzeugen automatisch Massnahmen mit Frist nach Priorität: Kritisch sofort, Hoch 3 Arbeitstage, Mittel 14 Tage, Niedrig 30 Tage. Arbeitsstopp-Vorschläge lassen sich nur mit Begründung abwählen.</p></div>`:''}`;
 };
 function checkBediener(){const m=DB.maschinen.find(x=>x.id===document.getElementById('f_m').value);const p=DB.personen.find(x=>x.id===document.getElementById('f_bed').value);const h=document.getElementById('bedHint');if(!m||!p){h.textContent='';return;}
   const out=[];
@@ -6745,9 +6901,10 @@ function startKontrolle(){
   let vorl=STAMM.pruefpunkte.filter(p=>p.Typ===art);
   if(art==='Geraetepruefung'){const m=DB.maschinen.find(x=>x.id===k.maschine);vorl=vorl.filter(p=>p.Objektgruppe===m.typ);}
   if(art==='Audit Tiefbau'){const sel=[...document.querySelectorAll('#f_themen input:checked')].map(i=>i.value);if(sel.length)vorl=vorl.filter(p=>sel.includes(p.Objektgruppe));}
+  if(MODUL_ARTEN.includes(art)){const sel=[...document.querySelectorAll('#f_module input:checked')].map(i=>i.value);k.module=sel;const bb=DB.baustellen.find(x=>x.id===bsid);if(bb)bb.module=sel;vorl=vorl.concat(modulPunkte(art,sel));}
   const umfEl=document.querySelector('input[name=f_umf]:checked');k.umfang=(art==='Rundgang'&&umfEl)?umfEl.value:'kompakt';
   k.pruefstand=k.pruefstand||PRUEFSTAND;DB.kontrollen.push(k);
-  vorl.forEach(v=>DB.punkte.push({id:uid(),kontrolle:k.id,vorlage:v.ID,objektgruppe:v.Objektgruppe,objekt:v.Objekt,soll:v.KurzSoll,frage:v.Prueffrage,risikotyp:v.Risikotyp,regel:v.Regel,recht:v.Recht,prioStd:v.Prioritaet,stoppVorschlag:v.Arbeitsstopp,stopArt:v.STOP,status:'Nicht geprüft',prio:v.Prioritaet,arbeitsstopp:'Nein',mangel:'',sofort:'',massnahme:'',betroffene:'',zustaendig:'',termin:'',terminAuto:true,nk:v.Arbeitsstopp==='Ja'?'Ja':'Nein',fotos:[],freigabe:'',stoppBegruendung:'',bem:'',wiederaufnahmeAm:'',wiederaufnahmeDurch:''}));
+  vorl.forEach(v=>DB.punkte.push({id:uid(),kontrolle:k.id,vorlage:v.ID,modul:v.Modul||'',objektgruppe:v.Objektgruppe,objekt:v.Objekt,soll:v.KurzSoll,frage:v.Prueffrage,risikotyp:v.Risikotyp,regel:v.Regel,recht:v.Recht,prioStd:v.Prioritaet,stoppVorschlag:v.Arbeitsstopp,stopArt:v.STOP,status:'Nicht geprüft',prio:v.Prioritaet,arbeitsstopp:'Nein',mangel:'',sofort:'',massnahme:'',betroffene:'',zustaendig:'',termin:'',terminAuto:true,nk:v.Arbeitsstopp==='Ja'?'Ja':'Nein',fotos:[],freigabe:'',stoppBegruendung:'',bem:'',wiederaufnahmeAm:'',wiederaufnahmeDurch:''}));
   if(art==='Tagescheck'){
     [...document.querySelectorAll('.m_sel:checked')].map(i=>i.value).forEach(mid=>{
       const mm=DB.maschinen.find(x=>x.id===mid);if(!mm)return;
@@ -6765,7 +6922,7 @@ function startKontrolle(){
 function tagesSet(typ){
   const alle=STAMM.pruefpunkte.filter(v=>v.Typ==='Geraetepruefung'&&v.Objektgruppe===typ);
   const rang={'Kritisch':0,'Hoch':1,'Mittel':2,'Niedrig':3};
-  return alle.slice().sort((a,b)=>(a.Arbeitsstopp==='Ja'?0:1)-(b.Arbeitsstopp==='Ja'?0:1)||(rang[a.Prioritaet]??9)-(rang[b.Prioritaet]??9)||a.Sort-b.Sort).slice(0,4);}
+  return alle.filter(v=>v.TagesPflicht).concat(alle.filter(v=>!v.TagesPflicht&&!v.NurGeraet).sort((a,b)=>(a.Arbeitsstopp==='Ja'?0:1)-(b.Arbeitsstopp==='Ja'?0:1)||(rang[a.Prioritaet]??9)-(rang[b.Prioritaet]??9)||a.Sort-b.Sort).slice(0,4));}
 function neuerPunkt(k,v){return {id:uid(),kontrolle:k.id,vorlage:v.ID,objektgruppe:v.Objektgruppe,objekt:v.Objekt,soll:v.KurzSoll,frage:v.Prueffrage,risikotyp:v.Risikotyp,regel:v.Regel,recht:v.Recht,prioStd:v.Prioritaet,stoppVorschlag:v.Arbeitsstopp,stopArt:v.STOP,status:'Nicht geprüft',prio:v.Prioritaet,arbeitsstopp:'Nein',mangel:'',sofort:'',massnahme:'',betroffene:'',zustaendig:'',termin:'',terminAuto:true,nk:v.Arbeitsstopp==='Ja'?'Ja':'Nein',fotos:[],freigabe:'',stoppBegruendung:'',bem:'',wiederaufnahmeAm:'',wiederaufnahmeDurch:''};}
 S.pruefen=()=>{
   const k=DB.kontrollen.find(x=>x.id===route.id);if(!k)return S.start();
@@ -6798,6 +6955,7 @@ S.pruefen=()=>{
       <div class="row"><span class="dot ${ga}" style="width:18px;height:18px"></span><span class="pill b">${gd}/${g.punkte.length}</span></div></div>
       <div class="fuehrung"><div><b>Wo schaust du hin</b><span>${esc(wo)}</span></div><div><b>Worauf achtest du</b><span>${esc(worauf)}</span></div><div><b>Bei Gefahr</b><span>STOPP – Arbeit einstellen, Bereich sichern, Vorgesetzten informieren.</span></div></div>
       ${r?`<p class="small muted mt">Vorgesetzte: «${esc(r.Vorgesetzter)}»</p>`:''}</div>
+    ${g.modul==='graben'?grabenKarte(k,false):''}
     ${offene.length?`<div class="card mb wiedervorlage"><h3>Aus früheren Kontrollen noch offen (${offene.length})</h3>
       <p class="small muted">Beim Vorbeigehen gleich prüfen – das ist die Wirksamkeitskontrolle.</p>
       ${offene.map(mm=>`<div class="wv"><div><b>${esc(mm.objekt)}</b> – ${esc(mm.mangel)}<div class="small muted">${esc(mm.massnahme)} · ${esc(mm.zustaendig||'ohne Zuständigen')} · Termin ${fmtD(mm.termin)}${ueberfaellig(mm)?' <b class="crit-c">überfällig</b>':''}</div></div>
@@ -6813,7 +6971,7 @@ S.pruefen=()=>{
     ${!letzter?foot:''}${DL()}`;
   }
   return head+(k.abgeschlossen?'':`<div class="row mb"><button class="btn sm" onclick="alleOK('${k.id}')">Alle noch offenen auf OK</button><span class="small muted">Nur, wenn die Punkte tatsächlich vor Ort kontrolliert wurden.</span></div>`)+
-  gs.map(g=>`<div class="grp"><span class="dot ${ampelGruppe(g.punkte)}"></span><h3>${esc(g.titel)}</h3><div class="ln"></div><span class="small muted">${g.punkte.filter(p=>p.status!=='Nicht geprüft').length}/${g.punkte.length}</span></div>${g.punkte.map(p=>ppCard(p,k.abgeschlossen,k)).join('')}${(k.bereich[g.key]||{}).text?`<div class="small muted" style="margin:-4px 0 10px 6px">Notiz: ${esc(k.bereich[g.key].text)}</div>`:''}`).join('')+foot+DL();
+  gs.map(g=>`<div class="grp"><span class="dot ${ampelGruppe(g.punkte)}"></span><h3>${esc(g.titel)}</h3><div class="ln"></div><span class="small muted">${g.punkte.filter(p=>p.status!=='Nicht geprüft').length}/${g.punkte.length}</span></div>${g.modul==='graben'?grabenKarte(k,k.abgeschlossen):''}${g.punkte.map(p=>ppCard(p,k.abgeschlossen,k)).join('')}${(k.bereich[g.key]||{}).text?`<div class="small muted" style="margin:-4px 0 10px 6px">Notiz: ${esc(k.bereich[g.key].text)}</div>`:''}`).join('')+foot+DL();
 };
 function mitVorbereitung(k){return k.art==='Rundgang'||k.art==='Audit Tiefbau';}
 function istRundgangArtig(k){return k.art==='Rundgang'||k.art==='Audit Tiefbau';}
@@ -6874,7 +7032,7 @@ function ppCard(p,ro,k){
   const vorschlag=[bst.polier,bst.bauleiter].filter(Boolean);
   return `<div class="pp ${a}${p.status==='Verbesserung'?' verb':''}" id="pp_${p.id}">
     <div class="q">${esc(p.frage)}</div>
-    <div class="seg">${statusKnoepfe(k).filter(x=>x[0]!=='Verbesserung'||p.status==='Verbesserung'||verbErlaubt(p)).map(([s,l,c])=>`<button class="${p.status===s?'on '+c:''}" ${ro?'disabled':''} onclick="setP('${p.id}','status','${s}')">${l}</button>`).join('')}</div>
+    <div class="seg">${statusKnoepfe(k).filter(x=>x[0]!=='Verbesserung'||p.status==='Verbesserung'||verbErlaubt(p)).concat(p.status==='Vorbildlich'?[['Vorbildlich','★ vorbildlich (alt)','vb']]:[]).map(([s,l,c])=>`<button class="${p.status===s?'on '+c:''}" ${ro?'disabled':''} onclick="setP('${p.id}','status','${s}')">${l}</button>`).join('')}</div>
     <button class="ppmehr" onclick="this.parentNode.classList.toggle('offen')">Was gilt hier? ${esc(p.objekt)}${wdh?' · '+wdh+'× früher bemängelt':''}</button>
     <div class="ppinfo"><div class="soll">Soll: ${esc(p.soll)}${p.recht?` <span class="muted">· ${esc(p.recht)}</span>`:''}</div>
       <div class="meta"><span class="pill n">${esc(p.objektgruppe)}</span>${p.regel?`<span class="pill b">Regel ${p.regel}</span>`:''}<span class="pill ${p.prioStd==='Kritisch'?'r':p.prioStd==='Hoch'?'o':'y'}">Std. ${esc(p.prioStd)}</span>${p.stoppVorschlag==='Ja'?'<span class="pill r">Arbeitsstopp-Vorschlag</span>':''}<span class="pill n">STOP: ${esc(p.stopArt)}</span>${wdh?`<span class="pill o">Wiederholung: ${wdh}× auf dieser Baustelle</span>`:''}</div></div>
@@ -6903,7 +7061,7 @@ function ppCard(p,ro,k){
         <label class="f full"><span>Bemerkung</span><input ${ro?'disabled':''} value="${esc(p.bem)}" onchange="setP('${p.id}','bem',this.value)"></label>
       </div></details>
       ${err.length?`<p class="small crit-c mt">Fehlt noch: ${err.join(', ')}</p>`:''}
-    </div>`:p.status==='Verbesserung'?verbDetail(p,ro,vorschlag):(p.status==='OK'||p.status==='Nicht relevant'||p.status==='Vorbildlich')&&!ro?`<div class="row mt"><input class="small" style="flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 2px" placeholder="${p.status==='Vorbildlich'?'Was ist vorbildlich gelöst? (kommt in den Bericht)':'Bemerkung (optional)'}" value="${esc(p.bem)}" onchange="setP('${p.id}','bem',this.value)"></div>`:''}
+    </div>`:p.status==='Verbesserung'?verbDetail(p,ro,vorschlag):(p.status==='OK'||p.status==='Nicht relevant'||p.status==='Vorbildlich')&&!ro?`<div class="row mt"><input class="small" style="flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 2px" placeholder="${p.status==='Vorbildlich'?'Was ist vorbildlich gelöst? (kommt in den Bericht)':p.status==='OK'?'Bemerkung, z. B. was vorbildlich gelöst ist (optional, kommt in den Bericht)':'Bemerkung (optional)'}" value="${esc(p.bem)}" onchange="setP('${p.id}','bem',this.value)"></div>`:''}
   </div>`;
 }
 function verbDetail(p,ro,vorschlag){const dis=ro?'disabled':'';const fehlt=!(p.mangel||'').trim();
@@ -6946,13 +7104,13 @@ function shrink(file,cb){const img=new Image();const url=URL.createObjectURL(fil
 function addFoto(id,inp){const f=inp.files[0];if(!f)return;shrink(f,d=>{const p=DB.punkte.find(x=>x.id===id);p.fotos=p.fotos||[];p.fotos.push(d);save();render();});}
 function delFoto(id,i){const p=DB.punkte.find(x=>x.id===id);p.fotos.splice(i,1);save();render();}
 
-function fazitVorschlag(k,ps){const mg=ps.filter(p=>p.status==='Mangel'),np=ps.filter(p=>p.status==='Nicht geprüft').length,vb=ps.filter(p=>p.status==='Vorbildlich');const ge=k.art==='Gefahrenermittlung';
+function fazitVorschlag(k,ps){const mg=ps.filter(p=>p.status==='Mangel'),np=ps.filter(p=>p.status==='Nicht geprüft').length,vb=ps.filter(p=>(p.status==='Vorbildlich'||(p.status==='OK'&&(p.bem||'').trim())));const ge=k.art==='Gefahrenermittlung';
   const z=[];
   if(!mg.length)z.push(ge?(np?'Geklärt, keine Massnahmen nötig.':'Alles geklärt, keine Massnahmen nötig.'):(np?'Alle geprüften Punkte in Ordnung.':'Alles geprüft und in Ordnung.'));
   else{const st=mg.filter(p=>p.arbeitsstopp==='Ja').length;z.push(ge?mg.length+(mg.length===1?' Massnahme':' Massnahmen')+' vor Baubeginn festgelegt:':mg.length+(mg.length===1?' Mangel':' Mängel')+(st?', davon '+st+' mit Arbeitsstopp':'')+':');
     mg.forEach(p=>z.push('• '+p.objekt+(p.mangel?': '+p.mangel.slice(0,90):'')+(p.massnahme?' → '+p.massnahme.split('\n')[0].slice(0,70):'')+(p.zustaendig?' ('+p.zustaendig+(p.termin?', bis '+fmtD(p.termin):'')+')':'')));}
   const vv=ps.filter(p=>p.status==='Verbesserung');if(vv.length&&!mg.length)z[0]=z[0].replace('und in Ordnung','keine Mängel').replace('in Ordnung','ohne Mängel');if(vv.length){z.push(vv.length+(vv.length===1?' Verbesserungsvorschlag:':' Verbesserungsvorschläge:'));vv.forEach(p=>z.push('• '+p.objekt+(p.mangel?': '+p.mangel.slice(0,90):'')+(p.massnahme?' → '+p.massnahme.split('\n')[0].slice(0,70):'')));}
-  vb.slice(0,3).forEach(p=>z.push('• Lob: '+p.objekt+(p.bem?' – '+p.bem.slice(0,70):'')));
+  vb.slice(0,3).forEach(p=>z.push((p.status==='Vorbildlich'?'• Lob: ':'• ')+p.objekt+(p.bem?' – '+p.bem.slice(0,70):'')));
   if(np)z.push(np+(np===1?' Punkt':' Punkte')+' nicht geprüft.');
   return z.join('\n');}
 S.abschluss=()=>{
@@ -6961,10 +7119,10 @@ S.abschluss=()=>{
   if(!k.teilnehmer&&(ausNotizen.length||k.begleit))k.teilnehmer=[...new Set([k.begleit,...ausNotizen].filter(Boolean))].join(', ');
   const themen=mg.slice(0,5).map(p=>'• '+p.objekt+': '+p.mangel.slice(0,90));
   themen.push(...ps.filter(p=>p.status==='Verbesserung').slice(0,3).map(p=>'• Verbesserung: '+p.objekt+(p.mangel?': '+p.mangel.slice(0,80):'')));
-  const vb2=ps.filter(p=>p.status==='Vorbildlich').slice(0,3).map(p=>'• Lob: '+p.objekt+(p.bem?' – '+p.bem.slice(0,70):''));
+  const vb2=ps.filter(p=>(p.status==='Vorbildlich'||(p.status==='OK'&&(p.bem||'').trim()))).slice(0,3).map(p=>(p.status==='Vorbildlich'?'• Lob: ':'• ')+p.objekt+(p.bem?' – '+p.bem.slice(0,70):''));
   if(!k.fazit)k.fazit=fazitVorschlag(k,ps);
   return `<div class="head"><div><div class="eyebrow">${esc(k.nr)} · Abschluss</div><h1>${esc(ARTEN[k.art])} abschliessen</h1></div></div>
-  <div class="card"><div class="grid g3 mb"><div class="kpi ok"><b>${ps.filter(p=>p.status==='OK').length}</b><span>OK</span></div><div class="kpi ok"><b>${ps.filter(p=>p.status==='Vorbildlich').length}</b><span>Vorbildlich</span></div><div class="kpi acc"><b>${ps.filter(p=>p.status==='Verbesserung').length}</b><span>Verbesserungen</span></div><div class="kpi crit"><b>${mg.length}</b><span>Mängel</span></div><div class="kpi crit"><b>${mg.filter(p=>p.arbeitsstopp==='Ja').length}</b><span>Arbeitsstopps</span></div><div class="kpi"><b>${ps.filter(p=>p.status==='Nicht geprüft').length}</b><span>Nicht geprüft</span></div></div>
+  <div class="card"><div class="grid g3 mb"><div class="kpi ok"><b>${ps.filter(p=>p.status==='OK').length}</b><span>OK</span></div>${ps.some(p=>p.status==='Vorbildlich')?`<div class="kpi ok"><b>${ps.filter(p=>(p.status==='Vorbildlich'||(p.status==='OK'&&(p.bem||'').trim()))).length}</b><span>Vorbildlich</span></div>`:''}<div class="kpi acc"><b>${ps.filter(p=>p.status==='Verbesserung').length}</b><span>Verbesserungen</span></div><div class="kpi crit"><b>${mg.length}</b><span>Mängel</span></div><div class="kpi crit"><b>${mg.filter(p=>p.arbeitsstopp==='Ja').length}</b><span>Arbeitsstopps</span></div><div class="kpi"><b>${ps.filter(p=>p.status==='Nicht geprüft').length}</b><span>Nicht geprüft</span></div></div>
   <div class="form">
     <label class="f full"><span>Kurzfazit <span class="muted" style="font-weight:400">(automatisch erstellt, frei bearbeitbar)</span></span><textarea id="a_fazit" rows="5" oninput="(DB.kontrollen.find(x=>x.id==='${k.id}')||{}).fazit=this.value;save()">${esc(k.fazit)}</textarea></label>
     <label class="f"><span>Gesamtbewertung (automatisch)</span><div class="row" style="min-height:44px"><span class="dot ${gesamt(k)}"></span> ${gesamt(k)}</div></label>
@@ -7025,13 +7183,13 @@ function saveEreignis(){
 S.bericht=()=>{
   const k=DB.kontrollen.find(x=>x.id===route.id);if(!k)return S.kontrollen();
   const ps=DB.punkte.filter(p=>p.kontrolle===k.id);const b=bs(k.baustelle);const m=k.maschine?DB.maschinen.find(x=>x.id===k.maschine):null;const bed=k.bediener?DB.personen.find(x=>x.id===k.bediener):null;
-  const mg=ps.filter(p=>p.status==='Mangel');const stops=mg.filter(p=>p.arbeitsstopp==='Ja');const vb=ps.filter(p=>p.status==='Vorbildlich');const gs=gruppen(k,ps);const e=k.ereignis;
+  const mg=ps.filter(p=>p.status==='Mangel');const stops=mg.filter(p=>p.arbeitsstopp==='Ja');const vb=ps.filter(p=>(p.status==='Vorbildlich'||(p.status==='OK'&&(p.bem||'').trim())));const gs=gruppen(k,ps);const e=k.ereignis;
   const stoppDauer=p=>{const mm=DB.massnahmen.find(x=>x.punkt===p.id);if(!mm||!mm.stoppSeit)return '';const ende=mm.wiederaufnahmeAm?new Date(mm.wiederaufnahmeAm):new Date();const h=Math.max(0,Math.round((ende-new Date(mm.stoppSeit))/36e5));return mm.wiederaufnahmeAm?`Stopp ${h} h · Wiederaufnahme ${fmtDT(mm.wiederaufnahmeAm)} durch ${esc(mm.wiederaufnahmeDurch)}`:`<b style="color:#C4302B">Stopp läuft seit ${h} h</b>`;};
   return `<div class="row sp mb noprint"><button class="btn ghost" onclick="go('kontrollen')">‹ Kontrollen</button><div class="row">${e?'':`<button class="btn" onclick="go('pruefen',{id:'${k.id}'})">Prüfpunkte ansehen</button>`}<button class="btn p" onclick="pdfBerichtFragen('${k.id}')">PDF exportieren</button>${IM_RAHMEN?'':`<button class="btn" onclick="window.print()">Drucken</button>`}<button class="btn ghost crit-c" onclick="delKontrolle('${k.id}')">Löschen</button></div></div>
   <div class="report" id="report">
     <div class="hdr"><div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#555">Sicherheitsaudit Grossbaustelle Tiefbau${b.charta==='Ja'?' · Sicherheits-Charta unterzeichnet':''}</div><h1>${esc(ARTEN[k.art])} – ${esc(b.name)}</h1><div>${esc(k.nr)} · ${fmtDT(k.datum)}</div></div>
     <div style="text-align:right"><div style="font-size:11px;color:#555">Gesamtbewertung</div><div style="font-size:20px;font-weight:700"><span class="a ${k.gesamt||gesamt(k)}"></span>${k.gesamt||gesamt(k)}</div>${k.abgeschlossen?'':'<div style="color:#C4302B;font-weight:700">ENTWURF – nicht abgeschlossen</div>'}</div></div>
-    <div class="kv"><div><span>Projekt-Nr.</span>${esc(b.nr)}</div><div><span>Ort</span>${esc(b.ort)}</div><div><span>Bereich/Zone</span>${esc(k.zone||'–')}</div><div><span>Prüfer/in</span>${esc(k.pruefer)}</div><div><span>Begleitperson</span>${esc(k.begleit||'–')}</div><div><span>Wetter</span>${esc(k.wetter||'–')}</div><div><span>Prüfpunkte-Stand</span>${esc(k.pruefstand||'vor '+PRUEFSTAND)}</div>${m?`<div><span>Maschine</span>${esc(m.name)} (${esc(m.inv)})</div><div><span>Typ</span>${esc(m.typ)}</div><div><span>Bediener/in</span>${bed?esc(bed.name)+' · '+esc((bed.ausweise||[]).join(', ')||'keine Ausweise hinterlegt'):'–'}</div>`:''}${e?'':`<div><span>Sicherheitsgespräch</span>${esc(k.gespraech)}</div><div><span>Teilnehmende</span>${esc(k.teilnehmer||'–')}</div><div><span>Geprüft</span>${ps.filter(p=>p.status!=='Nicht geprüft').length} von ${ps.length}</div><div><span>Mängel</span>${mg.length} (${mg.filter(p=>p.prio==='Kritisch').length} kritisch)</div><div><span>Vorbildlich</span>${vb.length}</div>`}${b.sige&&b.sige.datum?`<div><span>SiGe-Konzept</span>Stand ${fmtD(b.sige.datum)}${b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):''}</div>`:''}</div>
+    <div class="kv"><div><span>Projekt-Nr.</span>${esc(b.nr)}</div><div><span>Ort</span>${esc(b.ort)}</div><div><span>Bereich/Zone</span>${esc(k.zone||'–')}</div><div><span>Prüfer/in</span>${esc(k.pruefer)}</div><div><span>Begleitperson</span>${esc(k.begleit||'–')}</div><div><span>Wetter</span>${esc(k.wetter||'–')}</div><div><span>Prüfpunkte-Stand</span>${esc(k.pruefstand||'vor 2026.12')}</div>${(k.module||[]).length?`<div><span>Arbeiten</span>${esc(k.module.map(m=>(MODULE[m]||{}).t||m).join(', '))}</div>`:''}${grabenText(k.graben)?`<div><span>Graben</span>${esc(grabenText(k.graben))}</div>`:''}${m?`<div><span>Maschine</span>${esc(m.name)} (${esc(m.inv)})</div><div><span>Typ</span>${esc(m.typ)}</div><div><span>Bediener/in</span>${bed?esc(bed.name)+' · '+esc((bed.ausweise||[]).join(', ')||'keine Ausweise hinterlegt'):'–'}</div>`:''}${e?'':`<div><span>Sicherheitsgespräch</span>${esc(k.gespraech)}</div><div><span>Teilnehmende</span>${esc(k.teilnehmer||'–')}</div><div><span>Geprüft</span>${ps.filter(p=>p.status!=='Nicht geprüft').length} von ${ps.length}</div><div><span>Mängel</span>${mg.length} (${mg.filter(p=>p.prio==='Kritisch').length} kritisch)</div>${vb.length?`<div><span>Bemerkungen</span>${vb.length}</div>`:''}`}${b.sige&&b.sige.datum?`<div><span>SiGe-Konzept</span>Stand ${fmtD(b.sige.datum)}${b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):''}</div>`:''}</div>
     ${stops.length?`<div class="stopbox">ARBEITSSTOPP (${stops.length}): ${stops.map(p=>esc(p.objekt)).join(' · ')}</div>`:''}
     ${e?`<h2>Ereignis</h2><div class="kv"><div><span>Art</span>${esc(e.schwere)}</div><div><span>Betroffene</span>${esc(e.personen||'–')}</div><div><span>Regel</span>${e.regel?e.regel+' – '+esc(REG[String(e.regel)]):'–'}</div><div><span>Ursachen</span>${esc(e.ursachen.join(', ')||'–')}</div><div><span>Suva-Meldung</span>${esc(e.suva)}</div></div><p><b>Hergang:</b> ${esc(e.hergang)}</p><p><b>Sofortmassnahme:</b> ${esc(e.sofort)}</p><p><b>Massnahme gegen Wiederholung:</b> ${esc(e.massnahme||'–')} · Zuständig ${esc(e.zust||k.pruefer)} · Priorität ${esc(e.prio)} · Termin ${fmtD(fristFuer(e.prio))}</p>${e.fotos.map(f=>`<img class="p" src="${f}" alt="">`).join('')}`:''}
     ${k.fazit?`<h2>Kurzfazit</h2><p>${esc(k.fazit)}</p>`:''}
@@ -7039,7 +7197,7 @@ S.bericht=()=>{
     ${e?'':`<h2>Mängel und Massnahmen</h2>
     ${mg.length?`<table><thead><tr><th>Ampel</th><th>Objekt / Regel</th><th>Mangel</th><th>Massnahme / Sofortmassnahme</th><th>Prio</th><th>Stopp</th><th>Zuständig</th><th>Termin</th><th>WK</th></tr></thead><tbody>${mg.map(p=>`<tr><td><span class="a ${ampel(p)}"></span>${ampel(p)}</td><td><b>${esc(p.objekt)}</b><br><small>${esc(p.objektgruppe)}${p.regel?' · Regel '+p.regel:''}<br>${esc(p.recht||'')}</small></td><td>${esc(p.mangel)}${p.betroffene?`<br><small>Betroffene: ${esc(p.betroffene)}</small>`:''}</td><td>${esc(p.massnahme)}${p.sofort?`<br><b>Sofort:</b> ${esc(p.sofort)}`:''}${p.stoppBegruendung?`<br><small>Kein Stopp, weil: ${esc(p.stoppBegruendung)}</small>`:''}<br><small>STOP: ${esc(p.stopArt)}</small></td><td>${esc(p.prio)}</td><td>${esc(p.arbeitsstopp)}${p.freigabe?`<br><small>Freigabe: ${esc(p.freigabe)}</small>`:''}${p.arbeitsstopp==='Ja'?`<br><small>${stoppDauer(p)}</small>`:''}</td><td>${esc(p.zustaendig)}</td><td>${fmtD(p.termin)}</td><td>${esc(p.nk)}</td></tr>${p.fotos&&p.fotos.length?`<tr><td colspan="9">${p.fotos.map(f=>`<img class="p" src="${f}" alt="">`).join('')}</td></tr>`:''}`).join('')}</tbody></table>`:'<p>Keine Mängel festgestellt.</p>'}
     ${e?'':verbBerichtHtml(ps)}
-    ${vb.length?`<h2>Positivbefunde</h2><ul>${vb.map(p=>`<li><b>${esc(p.objekt)}</b>${p.bem?' – '+esc(p.bem):''}</li>`).join('')}</ul>`:''}
+    ${vb.length?`<h2>Positives und Bemerkungen</h2><ul>${vb.map(p=>`<li><b>${esc(p.objekt)}</b>${p.bem?' – '+esc(p.bem):''}</li>`).join('')}</ul>`:''}
     <h2>Alle Prüfpunkte</h2>
     <table><thead><tr><th style="width:28px"></th><th>Bereich</th><th>Objekt</th><th>Prüffrage</th><th>Grundlage</th><th>Status</th><th>Bemerkung</th></tr></thead><tbody>${gs.flatMap(g=>g.punkte.map(p=>`<tr><td><span class="a ${ampel(p)}"></span></td><td>${esc(g.titel.replace(/ – .*/,''))}</td><td>${esc(p.objekt)}</td><td>${esc(p.frage)}</td><td><small>${esc(p.recht||'')}</small></td><td>${esc(p.status)}</td><td>${esc(p.bem)}</td></tr>`)).join('')}</tbody></table>`}
     <h2>Bestätigung</h2>
@@ -7228,7 +7386,7 @@ function demoLaden(){
   r1.bereich={1:{note:'Gut – keine Auffälligkeiten',text:'Leitungsauskunft, Sondagen und Tagesbesprechung vorbildlich organisiert.',mit:'Meier Urs'},2:{note:'Verbesserung nötig',text:'Signalisationsplan 6 Wochen alt, Baken am Knoten fehlen teilweise.',mit:'Brunner Luca'},9:{note:'Kritisch – sofort handeln',text:'Böschung unterspült, Spriessung nicht bis zur Sohle.',mit:'Meier Urs, Rossi Marco'},8:{note:'Akzeptabel – kleine Hinweise',text:'Grabenleiter nur 60 cm Überstand.',mit:'Keller Sandro'},10:{note:'Gut – keine Auffälligkeiten',text:'',mit:''}};
   STAMM.pruefpunkte.filter(v=>v.Typ==='Rundgang').forEach(v=>{
     let o={};
-    if(v.ID==='RG-01')o={status:'Vorbildlich',bem:'SiGe-Konzept v2 vor Ort, Tagesbesprechung protokolliert, Leitungspläne laminiert im Container.'};
+    if(v.ID==='RG-01')o={status:'OK',bem:'SiGe-Konzept v2 vor Ort, Tagesbesprechung protokolliert, Leitungspläne laminiert im Container.'};
     if(v.Objekt==='Böschung/Spriessung')o={status:'Mangel',prio:'Kritisch',arbeitsstopp:'Ja',mangel:'Spriessung Abschnitt 3 reicht nicht bis zur Grabensohle (ca. 40 cm frei), Böschungsfuss nach Starkregen unterspült; Grabentiefe 2.4 m.',sofort:'Graben gesperrt, Personen raus, Bereich mit Gitter abgeschrankt, Polier informiert.',massnahme:'Verbau bis Sohle nachsetzen, Wasserhaltung mit Pumpe, Freigabe durch Bauführer vor Wiedereinstieg.',betroffene:'Rossi Marco, Demir Ayhan',zustaendig:'Meier Urs',termin:d(-6),nk:'Ja',freigabe:'Huber Beat',fotos:[demoFoto('Graben Abschnitt 3 – Spriessung zu kurz')],terminAuto:true,wiederaufnahmeAm:iso(-6,14),wiederaufnahmeDurch:'Huber Beat'};
     if(v.Objekt==='Signalisation öffentlich')o={status:'Mangel',prio:'Hoch',arbeitsstopp:'Nein',mangel:'Signalisation am Knoten Guyer-Zeller-Strasse entspricht nicht dem bewilligten Plan: 2 Leitbaken fehlen, Vorsignal «Baustelle» verdeckt durch Hecke.',massnahme:'Baken ergänzen, Vorsignal versetzen, Abnahme mit Gemeindepolizei nachholen.',betroffene:'Verkehrsteilnehmende, Belagsequipe',zustaendig:'Brunner Luca',termin:d(-3),nk:'Ja',fotos:[demoFoto('Knoten – fehlende Leitbaken')],terminAuto:true};
     if(v.Objekt==='Leitern Einsatz')o={status:'Mangel',prio:'Mittel',arbeitsstopp:'Nein',mangel:'Grabenleiter nur ca. 60 cm Überstand statt 1 m, nicht gegen Wegrutschen gesichert.',massnahme:'Längere Leiter einsetzen, oben anbinden; alle 15 m Zugang prüfen.',zustaendig:'Keller Sandro',termin:d(8),nk:'Nein',terminAuto:true};
@@ -7242,7 +7400,7 @@ function demoLaden(){
   /* 2) Tagescheck gestern (Polier) – 1 Mangel Hoch, 1 vorbildlich */
   const t1=K({art:'Tagescheck',datum:dt(-1,7),pruefer:'Meier Urs',zone:'Gesamte Baustelle',wetter:'Hitze',gespraech:'Ja',teilnehmer:'Equipe Graben (5), Brunner Luca',mode:'steps',fazit:'Hitzetag: Trinkwasser und Schattenplatz organisiert, schwere Arbeiten auf Vormittag. Temporäre Mitarbeiterin noch nicht instruiert – heute 13:00 nachgeholt.'});
   STAMM.pruefpunkte.filter(v=>v.Typ==='Tagescheck').forEach(v=>{let o={};
-    if(v.Objekt==='Wetter / Umfeld')o={status:'Vorbildlich',bem:'Trinkwasserstation, Sonnensegel über Pausenplatz, Arbeitszeit 6–14 Uhr.'};
+    if(v.Objekt==='Wetter / Umfeld')o={status:'OK',bem:'Trinkwasserstation, Sonnensegel über Pausenplatz, Arbeitszeit 6–14 Uhr.'};
     if(v.Objekt==='Tagesstart / Instruktion')o={status:'Mangel',prio:'Hoch',arbeitsstopp:'Nein',stoppBegruendung:'',mangel:'Temporäre Mitarbeiterin (Novak Petra) seit 3 Tagen im Einsatz, Instruktion 10 lebenswichtige Regeln und SiGe-Konzept nicht dokumentiert.',massnahme:'Instruktion durch Polier heute 13:00, Nachweis in Personenliste mit Unterschrift.',betroffene:'Novak Petra',zustaendig:'Meier Urs',termin:d(-1),nk:'Ja',terminAuto:true};
     if(v.Objekt==='Geräte / Strom')o={status:'Mangel',prio:'Hoch',arbeitsstopp:'Nein',mangel:'Kabelrolle liegt in Pfütze beim Baustromverteiler, ein Stecker ohne Schutzkappe.',massnahme:'Kabel hochlegen / Kabelbrücke, defekten Stecker ersetzen; Elektro Sutter informieren.',zustaendig:'Keller Sandro',termin:d(2),nk:'Nein',fotos:[demoFoto('Kabelrolle im Wasser')],terminAuto:true};
     DB.punkte.push(demoPunkt(t1,v,o));});
@@ -7875,7 +8033,7 @@ async function pdfKontrolle(id,mitAnhang){
   const b=bs(k.baustelle);const masch=k.maschine?DB.maschinen.find(x=>x.id===k.maschine):null;
   const bed=k.bediener?DB.personen.find(x=>x.id===k.bediener):null;
   const mg=ps.filter(p=>p.status==='Mangel');const stops=mg.filter(p=>p.arbeitsstopp==='Ja');
-  const vb=ps.filter(p=>p.status==='Vorbildlich');const gs=gruppen(k,ps);const e=k.ereignis;
+  const vb=ps.filter(p=>(p.status==='Vorbildlich'||(p.status==='OK'&&(p.bem||'').trim())));const gs=gruppen(k,ps);const e=k.ereignis;
   const ges=k.gesamt||gesamt(k);
   const d=PDFDoc.doc({kopf:(DB.cfg&&DB.cfg.firma)||'Sicherheitsaudit Grossbaustelle Tiefbau'});
   pdfKopf(d,ARTEN[k.art]+' – '+b.name+(masch?' · '+masch.name:''),
@@ -7886,8 +8044,8 @@ async function pdfKontrolle(id,mitAnhang){
   if(masch)kv.push(['Maschine',masch.name+' ('+masch.inv+')'],['Typ',masch.typ],['Bediener/in',bed?bed.name:'–']);
   if(!e)kv.push(['Sicherheitsgespräch',k.gespraech||'Nein'],['Teilnehmende',k.teilnehmer||'–'],
     ['Geprüft',ps.filter(p=>p.status!=='Nicht geprüft').length+' von '+ps.length],
-    ['Mängel',mg.length+' ('+mg.filter(p=>p.prio==='Kritisch').length+' kritisch)'],['Vorbildlich',String(vb.length)],['Verbesserungen',String(ps.filter(p=>p.status==='Verbesserung').length)]);
-  kv.push(['Prüfpunkte-Stand',k.pruefstand||'vor '+PRUEFSTAND]);
+    ['Mängel',mg.length+' ('+mg.filter(p=>p.prio==='Kritisch').length+' kritisch)'],...(vb.length?[['Bemerkungen',String(vb.length)]]:[]),['Verbesserungen',String(ps.filter(p=>p.status==='Verbesserung').length)]);
+  kv.push(['Prüfpunkte-Stand',k.pruefstand||'vor 2026.12']);if((k.module||[]).length)kv.push(['Arbeiten',k.module.map(m=>(MODULE[m]||{}).t||m).join(', ')]);if(grabenText(k.graben))kv.push(['Graben',grabenText(k.graben)]);
   if(b.sige&&b.sige.datum)kv.push(['SiGe-Konzept','Stand '+fmtD(b.sige.datum)+(b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):'')]);
   if(k.umfang==='voll')kv.push(['Umfang','ausführlich, mit Maschinen und Anschlagmitteln']);
   d.kv(kv,3);
@@ -7928,7 +8086,7 @@ async function pdfKontrolle(id,mitAnhang){
     if(vv.length){d.titel('Verbesserungsvorschläge ('+vv.length+')');d.text('Kein Mangel, zählt nicht in die Ampel.',{size:8,nach:2});
       d.tabelle(['Objekt','Beobachtung','Vorschlag','Zuständig','Termin'],vv.map(p=>[p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:''),p.mangel||'–',p.massnahme||'–',p.zustaendig||'–',p.termin?fmtD(p.termin):'–']),[2.6,3.6,3.6,1.6,1.2]);
       for(const p of vv){if(p.fotos&&p.fotos.length){d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
-    if(vb.length){d.titel('Positivbefunde');
+    if(vb.length){d.titel('Positives und Bemerkungen');
       vb.forEach(p=>d.text('• '+p.objekt+(p.bem?' – '+p.bem:''),{size:9,nach:1}));}}
   d.titel('Bestätigung');
   const sig=await alsJpeg(k.sig);

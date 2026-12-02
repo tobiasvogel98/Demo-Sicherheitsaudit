@@ -66,6 +66,16 @@ Pilotdaten nach dem Update scheinbar weg.
   beim Mangel. Im Bericht eigener Block; Bauführer und SiBe können einen Vorschlag zum Mangel
   hochstufen. Jede Kontrolle hält den **Prüfpunkte-Stand** fest (`PRUEFSTAND`, aktuell 2026.12),
   sichtbar im Bericht und im PDF.
+* **«Vorbildlich» entfernt (02.12., v16)**: Lob kommt als Bemerkung zu OK und erscheint im Bericht
+  unter «Positives und Bemerkungen». Alte Kontrollen mit «Vorbildlich» bleiben lesbar.
+* **Zusatzmodule je Tätigkeit (02.12., v16)**: Beim Start von Wochencheck, Rundgang und Audit
+  werden die laufenden Arbeiten angehakt (13 Module, «Verhalten der Mitarbeitenden» immer dabei,
+  57 Punkte, im Wochencheck nur die mit W markierten, 24). Vorauswahl aus der letzten Kontrolle der
+  Baustelle, sonst aus der Gefahrenermittlung. Jeder Punkt hat ein Thema mit Begründung, Sollbild und
+  Massnahmen; 6 neue Themen. Graben-Messfelder (Tiefe, Breite, Boden, Sicherung) mit Warnung, im
+  Bericht und PDF. Schnellwechsler und Gegendrucktest (Suva 88834) in der Geräteprüfung Bagger; der
+  Gegendrucktest ist in jeder Abfahrtskontrolle eines Baggers dabei. Prüfpunkte-Stand 2026.12b.
+  Katalog: `MODULE` und Liste `P` im Block «Zusatzmodule je Tätigkeit» in index.html.
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».
