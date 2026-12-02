@@ -54,6 +54,11 @@ Pilotdaten nach dem Update scheinbar weg.
   Kopie bleibt liegen, bis sie unter «Daten / Geräte» → Speicher freigegeben wird. Ohne IndexedDB
   läuft die App wie bisher mit localStorage. Täglich eine automatische Sicherung im Gerät (7 Tage),
   zurückholbar. Hinweis, wenn die App im Safari-Tab statt als App läuft (Safari löscht nach 7 Tagen).
+* **Dokumente je Baustelle (02.12.)**: Baustellen → Baustelle öffnen → «Dokumente der Baustelle».
+  PDF, Bild, Word, Excel mit Art (SiGe-Konzept, Signalisationsplan, Werkleitungspläne usw.).
+  Ansehen in der App (PDF und Bilder, offline), «Öffnen in» über das Teilen-Menü. Polier sieht sie
+  unter «Meine Baustelle». Dateien gehen auf Wunsch mit Baustellen-Paket, Übergabe und Backup mit.
+  Ein SiGe-Konzept als Dokument zählt zur Bereitschaft.
 * **ASA-Übersicht** (Start → Auswertung): 10 Elemente der EKAS-Richtlinie 6508, wo sie im
   Programm abgedeckt sind und der Stand heute mit Ampel, als PDF.
 * **Baustellen-Paket**: Bauführer → Baustellen → Baustelle öffnen → «Paket für Polier speichern».
