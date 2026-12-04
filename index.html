@@ -266,7 +266,7 @@ details.bereich[open] summary::before{content:'▾ '}
 </head>
 <body>
 <div class="app">
-  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v20</span></div></aside>
+  <aside class="side"><div class="brand">Sicherheitsaudit<small>Grossbaustelle Tiefbau</small></div><nav class="nav" id="nav"></nav><div style="margin-top:auto" class="small muted">Prototyp · Daten lokal auf diesem Gerät<br>Demo-Stand <span id="appstand">sademo-v21</span></div></aside>
   <div><div class="topbar" id="topnav"></div><main class="main" id="main"></main></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -5538,7 +5538,7 @@ const PDFDoc=(function(){
     'É':[0xC9,'E'],'È':[0xC8,'E'],'À':[0xC0,'A'],'Ç':[0xC7,'C'],'ñ':[0xF1,'n'],'á':[0xE1,'a'],'í':[0xED,'i'],'ó':[0xF3,'o'],'ú':[0xFA,'u'],
     '«':[0xAB,'"'],'»':[0xBB,'"'],'·':[0xB7,'.'],'–':[0x96,'-'],'—':[0x97,'-'],'‘':[0x91,"'"],'’':[0x92,"'"],'‚':[0x82,','],
     '“':[0x93,'"'],'”':[0x94,'"'],'„':[0x84,'"'],'…':[0x85,'.'],'°':[0xB0,'o'],'×':[0xD7,'x'],'€':[0x80,'E'],'§':[0xA7,'S'],'©':[0xA9,'C'],
-    '²':[0xB2,'2'],'³':[0xB3,'3'],'½':[0xBD,'2'],'‰':[0x89,'%'],'•':[0x95,'.'],'µ':[0xB5,'u'],'£':[0xA3,'L']};
+    '²':[0xB2,'2'],'³':[0xB3,'3'],'½':[0xBD,'2'],'‰':[0x89,'%'],'•':[0x95,'.'],'µ':[0xB5,'u'],'£':[0xA3,'L'],'±':[0xB1,'+']};
   const ERSATZ={'✓':'OK','✔':'OK','★':'*','☆':'*','⚠':'!','→':'->','←':'<-','⇒':'=>','≥':'>=','≤':'<=','≠':'<>','⚙':'*','⛓':'*','›':'>','‹':'<','⌂':'','＋':'+','☰':'','⚡':'!','▦':'','▲':'','✎':'','⇅':'','⏱':'','⚑':'','–':'-'};
   const STEUER=new RegExp('[\\x00-\\x08\\x0B-\\x1F\\x7F-\\x9F\\u200B-\\u200F\\u2028\\u2029\\uFEFF]','g');
   function norm(s){s=String(s==null?'':s);let o='';
@@ -5572,7 +5572,8 @@ const PDFDoc=(function(){
     function umbruch(s,size,bold,w){
       const zeilen=[];
       String(s==null?'':s).split('\n').forEach(abs=>{
-        const worte=norm(abs).split(/\s+/).filter(x=>x!=='');
+        const worte=[];norm(abs).split(/\s+/).filter(x=>x!=='').forEach(wo=>{if(width(wo,size,bold)<=w+7){worte.push(wo);return;}
+          let t='';for(const ch of wo){if(t&&width(t+ch+'-',size,bold)>w+5){worte.push(t+'-');t=ch;}else t+=ch;}if(t)worte.push(t);});
         if(!worte.length){zeilen.push('');return;}
         let z=worte[0];
         for(let i=1;i<worte.length;i++){const t=z+' '+worte[i];
@@ -5644,6 +5645,7 @@ const PDFDoc=(function(){
           setFill('1 1 1');let x=M.l;
           kopfZeilen.forEach((zs,i)=>{zs.forEach((t,zi)=>txtRaw(t,x+pad,y-5-size-zi*lh,size,true));x+=bw[i];});
           setFill(0);y-=h;};
+        if(zeilen.length){const z0=zeilen[0].map((t,i)=>umbruch(t,size,false,bw[i]-2*pad));platz(kopfHoch*lh+7+Math.min(Math.max.apply(null,z0.map(z=>z.length))*lh+7,200));}
         kopfZeichnen();
         zeilen.forEach((r,ri)=>{
           const zellen=r.map((t,i)=>umbruch(t,size,false,bw[i]-2*pad));
@@ -5721,7 +5723,7 @@ const PDFDoc=(function(){
 
 
 /* Sicherheitsaudit Tiefbau – iPad-Prototyp v2. Daten lokal im Gerät (localStorage). */
-const APPSTAND='sademo-v20';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
+const APPSTAND='sademo-v21';const PRUEFSTAND='2026.12b'; /* Stand der Prüfpunkte, wird in jeder Kontrolle festgehalten */const KEY='sademo_audit_v2'; /* Demo: eigener Speicher, getrennt von der Live-Fassung auf derselben Domain */
 const ARTEN={Tagescheck:'Tagescheck (Polier)',Rundgang:'Rundgang (Bauführer)','Audit Tiefbau':'Audit Tiefbau (SiBe)',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis / Beinaheunfall',Meldung:'Meldung (QR / Mitarbeitende)',Systemaudit:'Systemaudit (ASA)'};
 const ARTK={Tagescheck:'Tagescheck',Rundgang:'Rundgang','Audit Tiefbau':'Audit',Geraetepruefung:'Geräteprüfung',Ereignis:'Ereignis',Meldung:'Meldung',Systemaudit:'Systemaudit'};
 const ROLLEN=['Polier','Bauführer','SiBe / Bauleitung'];
@@ -7213,7 +7215,7 @@ S.bericht=()=>{
     <table><thead><tr><th style="width:28px"></th><th>Bereich</th><th>Objekt</th><th>Prüffrage</th><th>Grundlage</th><th>Status</th><th>Bemerkung</th></tr></thead><tbody>${gs.flatMap(g=>g.punkte.map(p=>`<tr><td><span class="a ${ampel(p)}"></span></td><td>${esc(g.titel.replace(/ – .*/,''))}</td><td>${esc(p.objekt)}</td><td>${esc(p.frage)}</td><td><small>${esc(p.recht||'')}</small></td><td>${esc(p.status)}</td><td>${esc(p.bem)}</td></tr>`)).join('')}</tbody></table>`}
     <h2>Bestätigung</h2>
     <div style="display:flex;gap:40px;margin-top:8px"><div><div>Prüfer/in: ${esc(k.pruefer)}</div>${k.sig?`<img class="sigimg" src="${k.sig}" alt="Unterschrift">`:'<div style="height:60px;border-bottom:1px solid #111;width:240px"></div>'}<div style="font-size:11px;color:#555">${k.abgeschlossenAm?'Abgeschlossen am '+fmtDT(k.abgeschlossenAm):'Unterschrift'}</div></div><div><div>Polier / Bauführer (Kenntnisnahme)</div><div style="height:80px;border-bottom:1px solid #111;width:240px"></div></div></div>
-    <div class="foot">Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten (Gräben/Baugruben, Baumaschinen, Elektrizität, Krane, Anschlagmittel, Gerüste, Schächte) · BauAV (SR 832.311.141) · VUV · EKAS 6508. Ampel: OK/vorbildlich/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. STOPP bei Gefahr – Gefahr beheben – weiterarbeiten. WK = Wirksamkeitskontrolle. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.</div>
+    <div class="foot">Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten (Gräben/Baugruben, Baumaschinen, Elektrizität, Krane, Anschlagmittel, Gerüste, Schächte) · BauAV (SR 832.311.141) · VUV · EKAS 6508. Ampel: OK/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. STOPP bei Gefahr – Gefahr beheben – weiterarbeiten. WK = Wirksamkeitskontrolle. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.</div>
   </div>`;
 };
 
@@ -8216,7 +8218,7 @@ async function pdfKontrolle(id,mitAnhang){
   if(!e)kv.push(['Sicherheitsgespräch',k.gespraech||'Nein'],['Teilnehmende',k.teilnehmer||'–'],
     ['Geprüft',ps.filter(p=>p.status!=='Nicht geprüft').length+' von '+ps.length],
     ['Mängel',mg.length+' ('+mg.filter(p=>p.prio==='Kritisch').length+' kritisch)'],...(vb.length?[['Bemerkungen',String(vb.length)]]:[]),['Verbesserungen',String(ps.filter(p=>p.status==='Verbesserung').length)]);
-  kv.push(['Prüfpunkte-Stand',k.pruefstand||'vor 2026.12']);if((k.module||[]).length)kv.push(['Arbeiten',k.module.map(m=>(MODULE[m]||{}).t||m).join(', ')]);if(grabenText(k.graben))kv.push(['Graben',grabenText(k.graben)]);
+  if(k.art!=='Ereignis')kv.push(['Prüfpunkte-Stand',k.pruefstand||'vor 2026.12']);if((k.module||[]).length)kv.push(['Arbeiten',k.module.map(m=>(MODULE[m]||{}).t||m).join(', ')]);if(grabenText(k.graben))kv.push(['Graben',grabenText(k.graben)]);
   if(b.sige&&b.sige.datum)kv.push(['SiGe-Konzept','Stand '+fmtD(b.sige.datum)+(b.sige.instruiert?', instruiert '+fmtD(b.sige.instruiert):'')]);
   if(k.umfang==='voll')kv.push(['Umfang','ausführlich, mit Maschinen und Anschlagmitteln']);
   d.kv(kv,3);
@@ -8238,25 +8240,27 @@ async function pdfKontrolle(id,mitAnhang){
           String(g.punkte.filter(p=>p.status==='Mangel').length),br.note||'–',(br.text||'')+(br.mit?' (mit '+br.mit+')':'')];}),
       [.8,3,.8,.7,1.8,3.4]);}
   if(!e){
-    d.titel('Mängel und Massnahmen');
+    d.platzFuer(130);d.titel('Mängel und Massnahmen');
     if(mg.length){
+      const PR={'Kritisch':0,'Hoch':1,'Mittel':2,'Niedrig':3};const STOPW={S:'Substitution',T:'Technik',O:'Organisation',P:'Person (PSA)'};
+      const stopText=a=>String(a||'').split(/[\/,\s]+/).filter(Boolean).map(x=>STOPW[x]||x).join(', ');
       d.tabelle(['Ampel','Objekt und Grundlage','Mangel','Massnahme','Prio','Arbeitsstopp','Zuständig','Termin','WK'],
-        mg.map(p=>{const mm=DB.massnahmen.find(x=>x.punkt===p.id);
+        mg.slice().sort((a,b)=>(a.arbeitsstopp==='Ja'?0:1)-(b.arbeitsstopp==='Ja'?0:1)||(PR[a.prio]??9)-(PR[b.prio]??9)).map(p=>{const mm=DB.massnahmen.find(x=>x.punkt===p.id);
           let stopp=p.arbeitsstopp;
           if(p.arbeitsstopp==='Ja'&&mm&&mm.stoppSeit){const ende=mm.wiederaufnahmeAm?new Date(mm.wiederaufnahmeAm):new Date();
             const h=Math.max(0,Math.round((ende-new Date(mm.stoppSeit))/36e5));
-            stopp+=mm.wiederaufnahmeAm?'\nStopp '+h+' h, Wiederaufnahme '+fmtDT(mm.wiederaufnahmeAm)+' durch '+(mm.wiederaufnahmeDurch||''):'\nlaeuft seit '+h+' h';}
+            stopp+=mm.wiederaufnahmeAm?'\nStopp '+h+' h, Wiederaufnahme '+fmtDT(mm.wiederaufnahmeAm)+' durch '+(mm.wiederaufnahmeDurch||''):'\nläuft seit '+(h<1?'weniger als 1 h':h+' h');}
           return [ampel(p),p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:'')+(p.recht?'\n'+p.recht:'')+(p.gps?'\nPosition '+gpsText(p.gps):''),
             p.mangel+(p.betroffene?'\nBetroffene: '+p.betroffene:''),
-            p.massnahme+(p.sofort?'\nSofort: '+p.sofort:'')+(p.stoppBegruendung?'\nKein Stopp, weil: '+p.stoppBegruendung:'')+'\nSTOP: '+p.stopArt,
+            p.massnahme+(p.sofort?'\nSofort: '+p.sofort:'')+(p.stoppBegruendung?'\nKein Stopp, weil: '+p.stoppBegruendung:'')+(p.stopArt?'\nArt: '+stopText(p.stopArt):''),
             p.prio,stopp+(p.freigabe?'\nFreigabe: '+p.freigabe:''),p.zustaendig,fmtD(p.termin),p.nk];}),
         [.85,2.5,2.9,2.9,.85,1.5,1.35,1.15,.6]);
-      for(const p of mg){if(p.fotos&&p.fotos.length){d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
+      for(const p of mg){if(p.fotos&&p.fotos.length){d.platzFuer(140);d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
     else d.text('Keine Mängel festgestellt.');
     const vv=ps.filter(p=>p.status==='Verbesserung');
     if(vv.length){d.titel('Verbesserungsvorschläge ('+vv.length+')');d.text('Kein Mangel, zählt nicht in die Ampel.',{size:8,nach:2});
       d.tabelle(['Objekt','Beobachtung','Vorschlag','Zuständig','Termin'],vv.map(p=>[p.objekt+'\n'+p.objektgruppe+(p.regel?' · Regel '+p.regel:'')+(p.gps?'\nPosition '+gpsText(p.gps):''),p.mangel||'–',p.massnahme||'–',p.zustaendig||'–',p.termin?fmtD(p.termin):'–']),[2.6,3.6,3.6,1.6,1.2]);
-      for(const p of vv){if(p.fotos&&p.fotos.length){d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
+      for(const p of vv){if(p.fotos&&p.fotos.length){d.platzFuer(140);d.text('Fotos zu «'+p.objekt+'»',{size:8,bold:true,nach:2});d.bildReihe(p.fotos,110);}}}
     if(vb.length){d.titel('Positives und Bemerkungen');
       vb.forEach(p=>d.text('• '+p.objekt+(p.bem?' – '+p.bem:''),{size:9,nach:1}));}}
   d.titel('Bestätigung');
@@ -8275,7 +8279,7 @@ async function pdfKontrolle(id,mitAnhang){
     d.tabelle(['Bereich','Objekt','Prüffrage','Grundlage','Status','Bemerkung'],
       gs.reduce((a,g)=>a.concat(g.punkte.map(p=>[g.titel.replace(/ – .*/,''),p.objekt,p.frage,p.recht||'',p.status,p.bem||''])),[]),
       [1.4,1.8,4.4,1.8,1,1.6]);}
-  d.fuss('Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten · BauAV · VUV · EKAS 6508. Ampel: OK/vorbildlich/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.');
+  d.fuss('Grundlagen: Suva – 10 lebenswichtige Regeln Verkehrsweg- und Tiefbau · Suva-Checklisten · BauAV · VUV · EKAS 6508. Ampel: OK/Verbesserung = Grün · Mangel Niedrig/Mittel = Gelb · Hoch = Orange · Kritisch oder Arbeitsstopp = Rot. Fristen: Kritisch sofort · Hoch 3 Arbeitstage · Mittel 14 Tage · Niedrig 30 Tage.');
   await pdfSpeichern(pdfName([b.nr||(b.name||'').slice(0,28),k.art,k.nr],k.datum),d);}
 
 async function pdfMassnahmen(f){
